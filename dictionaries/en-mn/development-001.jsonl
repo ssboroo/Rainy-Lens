@@ -1,0 +1,100 @@
+{"source":"Source code","target":"Эх код","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Compiler","target":"Хөрвүүлэгч","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Interpreter","target":"Тайлбарлан ажиллуулагч","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Runtime","target":"Ажиллах орчин","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Dependency","target":"Хамаарал","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Package manager","target":"Багцын менежер","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Version control","target":"Хувилбарын удирдлага","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Pull request","target":"Өөрчлөлт нэгтгэх хүсэлт","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Merge conflict","target":"Нэгтгэлтийн зөрчил","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Clone repository","target":"Кодын санг хувилах","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Push changes","target":"Өөрчлөлтийг илгээх","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Pull changes","target":"Өөрчлөлтийг татах","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Working directory","target":"Ажлын хавтас","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Staging area","target":"Бүртгэлд бэлтгэх талбар","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Commit message","target":"Өөрчлөлтийн тайлбар","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Revert commit","target":"Бүртгэсэн өөрчлөлтийг буцаах","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Syntax error","target":"Бичиглэлийн алдаа","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Runtime error","target":"Ажиллах үеийн алдаа","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Stack trace","target":"Дуудлагын мөрдөлт","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Call stack","target":"Дуудлагын стек","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Watch expression","target":"Хянах илэрхийлэл","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Step over","target":"Алхмыг алгасалгүй гүйцэтгэх","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Step into","target":"Дуудлага дотор орох","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Step out","target":"Дуудлагаас гарах","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Continue execution","target":"Гүйцэтгэлийг үргэлжлүүлэх","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Stop debugging","target":"Алдаа оношлохыг зогсоох","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Unit test","target":"Нэгжийн туршилт","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Integration test","target":"Нэгдсэн ажиллагааны туршилт","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Test coverage","target":"Туршилтын хамрах хүрээ","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Build configuration","target":"Угсралтын тохиргоо","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Release build","target":"Түгээлтийн угсралт","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Debug build","target":"Оношилгооны угсралт","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Environment variable","target":"Орчны хувьсагч","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Configuration file","target":"Тохиргооны файл","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Log level","target":"Бүртгэлийн түвшин","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Error log","target":"Алдааны бүртгэл","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Output directory","target":"Гаралтын хавтас","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Input file","target":"Оролтын файл","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Output file","target":"Гаралтын файл","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Command prompt","target":"Командын цонх","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Shell script","target":"Командын скрипт","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Code completion","target":"Код автоматаар гүйцээх","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Refactor","target":"Кодын бүтцийг сайжруулах","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Format document","target":"Баримтын хэлбэржүүлэлт","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Go to definition","target":"Тодорхойлолт руу очих","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Find references","target":"Лавлагаануудыг хайх","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Rename symbol","target":"Тэмдэгтийн нэр солих","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Code folding","target":"Кодын хэсгийг хумих","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Line numbers","target":"Мөрийн дугаарууд","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Whitespace","target":"Хоосон зай","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Indentation","target":"Догол мөрийн тохируулга","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Tab size","target":"Табын хэмжээ","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Word wrap","target":"Үгийг мөр шилжүүлэх","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"File encoding","target":"Файлын кодчилол","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Line endings","target":"Мөрийн төгсгөлийн тэмдэгт","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Regular expression","target":"Тогтмол илэрхийлэл","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Case sensitive","target":"Том жижиг үсэг ялгах","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Match whole word","target":"Бүтэн үгээр тааруулах","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Search workspace","target":"Ажлын орчноос хайх","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Open folder","target":"Хавтас нээх","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Close workspace","target":"Ажлын орчныг хаах","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Extension marketplace","target":"Өргөтгөлийн дэлгүүр","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Install extension","target":"Өргөтгөл суулгах","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Disable extension","target":"Өргөтгөл идэвхгүй болгох","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Reload window","target":"Цонхыг дахин ачаалах","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Developer tools","target":"Хөгжүүлэгчийн хэрэгслүүд","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Network request","target":"Сүлжээний хүсэлт","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Response body","target":"Хариуны үндсэн агуулга","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Request headers","target":"Хүсэлтийн толгой мэдээлэл","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Status code","target":"Төлөвийн код","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Query parameter","target":"Хүсэлтийн параметр","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Database connection","target":"Өгөгдлийн сангийн холболт","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Database schema","target":"Өгөгдлийн сангийн бүтэц","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Primary key","target":"Үндсэн түлхүүр","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Foreign key","target":"Гадаад түлхүүр","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Unique constraint","target":"Давтагдашгүй утгын хязгаарлалт","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Transaction","target":"Гүйлгээ","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Rollback","target":"Гүйлгээг буцаах","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Execute query","target":"Асуулга гүйцэтгэх","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Query result","target":"Асуулгын үр дүн","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Connection pool","target":"Холболтын нөөц","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Migration","target":"Бүтцийн шилжилт","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Deployment","target":"Байршуулалт","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Build pipeline","target":"Угсралтын дамжлага","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Job status","target":"Ажлын төлөв","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Artifact","target":"Угсралтын үр дүнгийн файл","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Container image","target":"Контейнерийн дүрс","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Port mapping","target":"Портын харгалзаа","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Health check","target":"Ажиллагааны шалгалт","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Service unavailable","target":"Үйлчилгээ боломжгүй","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Internal server error","target":"Серверийн дотоод алдаа","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Bad request","target":"Буруу хүсэлт","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Unauthorized","target":"Танин баталгаажуулаагүй","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Forbidden","target":"Хориглосон","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Not implemented","target":"Хэрэгжүүлээгүй","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Rate limit","target":"Хүсэлтийн давтамжийн хязгаар","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Request timeout","target":"Хүсэлтийн хугацаа хэтэрсэн","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Invalid credentials","target":"Нэвтрэх мэдээлэл буруу","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Connection refused","target":"Холболтоос татгалзсан","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Permission denied","target":"Зөвшөөрөл олгогдоогүй","domain":"development","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
