@@ -2,11 +2,15 @@
 #[cfg(windows)]
 mod ai;
 #[cfg(windows)]
+mod auto;
+#[cfg(windows)]
 mod ocr;
 #[cfg(windows)]
 mod panel;
 #[cfg(any(windows, test))]
 mod skin;
+#[cfg(any(windows, test))]
+mod terms;
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use std::{error::Error, path::Path};
 
