@@ -1,10 +1,10 @@
-name: Windows offline preview
+name: Windows beta
 on:
   workflow_dispatch:
   pull_request:
   push:
     branches: [main]
-    paths: ['Cargo.*', 'src/**', 'scripts/*.py', '.github/workflows/windows-preview.yml', 'PREVIEW.md']
+    paths: ['Cargo.*', 'beta/**', 'src/**', 'scripts/*.py', '.github/workflows/windows-preview.yml', 'PREVIEW.md']
 permissions:
   contents: read
 jobs:
@@ -28,9 +28,32 @@ jobs:
       - run: |
           $p = Start-Process target/release/rainy-lens.exe -ArgumentList 'dist/lexicon.sqlite3','File' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw 'Pack lookup failed' }
-      - run: python scripts/package_preview.py target/release/rainy-lens.exe
+      - run: python beta/stage.py target/release/rainy-lens.exe
+      - name: Build installer and verify private install
+        run: |
+          $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (!(Test-Path $nsis)) { choco install nsis -y --no-progress }
+          & $nsis beta/setup.nsi
+          if ($LASTEXITCODE) { throw 'NSIS failed' }
+          $dest = Join-Path $env:LOCALAPPDATA 'Programs/RainyLensBeta'
+          $p = Start-Process dist/Rainy-Lens-Beta-Setup.exe -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Setup failed' }
+          Push-Location $dest
+          try {
+            $p = Start-Process .\rainy-lens.exe -ArgumentList 'lexicon.sqlite3','Save' -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw 'Installed lookup failed' }
+            & .\runtime\python.exe -I -c "import ssl, hashlib, zipfile"
+            if ($LASTEXITCODE) { throw 'Python runtime failed' }
+            if ('${{ github.event_name }}' -eq 'workflow_dispatch') {
+              & .\runtime\python.exe -I -u install_ai.py
+              if ($LASTEXITCODE) { throw 'AI verification failed' }
+            }
+          } finally {
+            Pop-Location
+            Start-Process "$dest/Uninstall.exe" -ArgumentList '/S' -Wait
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: rainy-lens-x64-unsigned-preview
-          path: dist/*.zip
+          path: dist/Rainy-Lens-Beta-Setup.exe
           if-no-files-found: error
