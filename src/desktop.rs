@@ -268,6 +268,9 @@ pub fn run(path: PathBuf) -> Result<()> {
                 && GetAsyncKeyState(b'O' as i32) < 0;
             overlay.update(&panels, changed || (hot && !original), peek)?;
             if auto && panels.state.mode == 0 {
+                if hot && msg.wParam.0 == 1 {
+                    overlay.diagnose();
+                }
                 drop(shown.take());
                 pending = false;
                 due = None;

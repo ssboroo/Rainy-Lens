@@ -133,9 +133,78 @@ pub fn tile(
     );
     Some(pix)
 }
+// Keep a confirmed label readable even if GDI returned a flat or clipped surface.
+pub fn readable(
+    data: &[u8],
+    w: usize,
+    h: usize,
+    text: &str,
+    dpi: i32,
+    opt: &usvg::Options,
+) -> Option<sk::Pixmap> {
+    if let Some(pic) = tile(data, w, h, text, dpi, opt) {
+        return Some(pic);
+    }
+    if w < 10 || h < 9 || text.is_empty() {
+        return None;
+    }
+    let mut samples: Vec<_> = data
+        .chunks_exact(4)
+        .step_by((w * h / 51).max(1))
+        .map(rgb)
+        .collect();
+    samples.sort_by_key(|[r, g, b]| 3 * usize::from(*r) + 6 * usize::from(*g) + usize::from(*b));
+    let [r, g, b] = samples
+        .get(samples.len() / 2)
+        .copied()
+        .unwrap_or([35, 50, 67]);
+    let fg = if 3 * u32::from(r) + 6 * u32::from(g) + u32::from(b) > 1350 {
+        "#131820"
+    } else {
+        "#ffffff"
+    };
+    let escaped = text
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;");
+    let svg = format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="2500" height="80"><text x="2" y="50" font-family="Segoe UI, Inter, Arial, DejaVu Sans" font-size="36" fill="{fg}">{escaped}</text></svg>"#
+    );
+    let tree = usvg::Tree::from_str(&svg, opt).ok()?;
+    let bb = tree.root().abs_bounding_box();
+    if bb.width() <= 0. || bb.height() <= 0. {
+        return None;
+    }
+    let d = dpi as f32 / 96.;
+    let scale = ((w - 4) as f32 / bb.width())
+        .min((h - 2) as f32 / bb.height())
+        .min(15. * d / 36.);
+    if scale * 36. < 8. * d {
+        return None;
+    }
+    let mut pix = sk::Pixmap::new(w as u32, h as u32)?;
+    pix.fill(sk::Color::from_rgba8(r, g, b, 255));
+    let x = (w as f32 - bb.width() * scale) / 2. - bb.x() * scale;
+    let y = (h as f32 - bb.height() * scale) / 2. - bb.y() * scale;
+    resvg::render(
+        &tree,
+        sk::Transform::from_row(scale, 0., 0., scale, x, y),
+        &mut pix.as_mut(),
+    );
+    Some(pix)
+}
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn flat_capture_and_unavailable_dc() {
+        let opt = crate::skin::fonts();
+        for data in [vec![], vec![0; 80 * 22 * 4], vec![245; 80 * 22 * 4]] {
+            let pix = readable(&data, 80, 22, "Нүүр", 96, &opt).unwrap();
+            let bg = pix.data()[0];
+            assert!(pix.data().chunks_exact(4).any(|p| p[0].abs_diff(bg) > 100));
+        }
+    }
     #[test]
     fn stable() {
         let mut c = Tiles::default();

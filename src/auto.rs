@@ -1,4 +1,4 @@
-use crate::layout::{fingerprint, tile, Tiles};
+use crate::layout::{fingerprint, readable, Tiles};
 use crate::{skin::State, terms, Lens, Result};
 use resvg::tiny_skia as sk;
 use std::{collections::HashMap, sync::Arc};
@@ -68,7 +68,7 @@ unsafe fn scan(
         let Ok(el) = items.GetElement(i) else {
             continue;
         };
-        if !matches!(el.CachedIsOffscreen(),Ok(v) if !v.as_bool())
+        if matches!(el.CachedIsOffscreen(),Ok(v) if v.as_bool())
             || !matches!(el.CachedIsPassword(),Ok(v) if !v.as_bool())
         {
             continue;
@@ -141,6 +141,8 @@ pub struct Auto {
     last: Vec<u64>,
     peek: bool,
     last_start: Instant,
+    retry: bool,
+    diagnose: bool,
 }
 impl Auto {
     pub unsafe fn new(path: &Path) -> Result<Self> {
@@ -173,7 +175,7 @@ impl Auto {
                         String::from_utf16_lossy(&name[..n]).as_str(),
                         "OpusApp" | "XLMAIN" | "PPTFrameClass"
                     );
-                    if office && state.ocr && h == GetForegroundWindow() {
+                    if (office || rows.is_empty()) && state.ocr && h == GetForegroundWindow() {
                         if let Ok(mut words) = crate::ocr::ribbon(
                             &mut ribbon,
                             h,
@@ -227,12 +229,13 @@ impl Auto {
                             if GetAncestor(WindowFromPoint(mid), GA_ROOT) != h {
                                 continue;
                             }
-                            let Ok(Some(data)) = crate::ocr::pixels(h, x, y, w, hgt) else {
-                                continue;
-                            };
+                            let data = crate::ocr::pixels(h, x, y, w, hgt)
+                                .ok()
+                                .flatten()
+                                .unwrap_or_default();
                             let key = fingerprint((&data, &text, w, hgt, dpi));
                             if let Some(pic) = tiles.get(key, || {
-                                tile(&data, w as usize, hgt as usize, &text, dpi, &opt)
+                                readable(&data, w as usize, hgt as usize, &text, dpi, &opt)
                             }) {
                                 frame.push((r, fingerprint((key, r.left, r.top)), pic))
                             }
@@ -290,14 +293,20 @@ impl Auto {
             last: vec![],
             peek: false,
             last_start: Instant::now(),
+            retry: true,
+            diagnose: false,
         })
     }
     unsafe fn clear(&mut self) {
         let _ = ShowWindow(self.window, SW_HIDE);
         self.last.clear();
+        self.diagnose = false;
         self.seq = self.seq.wrapping_add(1);
         self.next = None;
         self.busy = false;
+    }
+    pub fn diagnose(&mut self) {
+        self.diagnose = true;
     }
     pub unsafe fn update(
         &mut self,
@@ -335,8 +344,9 @@ impl Auto {
             self.clear();
             self.owner = h;
             self.area = bounds;
+            self.retry = true;
             self.next = Some(Instant::now());
-        } else if dirty {
+        } else if dirty && self.next.is_none() {
             self.next = Some(
                 (Instant::now() + Duration::from_millis(65))
                     .max(self.last_start + Duration::from_millis(240)),
@@ -357,15 +367,24 @@ impl Auto {
                 self.last.clear();
             }
         }
-        if self.busy && self.last_start.elapsed() > Duration::from_secs(3) {
-            self.clear();
-            self.next = Some(Instant::now());
-        }
+
         while let Ok((seq, rows)) = self.rx.try_recv() {
             if seq != self.seq {
                 continue;
             }
             self.busy = false;
+            if self.diagnose && !rows.is_empty() {
+                self.diagnose = false;
+            }
+            if self.diagnose && rows.is_empty() && !self.retry {
+                self.diagnose = false;
+                crate::desktop::notice("Орчуулах боломжтой цэс олдсонгүй. Эх хэлээ шалгаад OCR-ийг асаана уу. Windows-д тухайн хэлний OCR багц хэрэгтэй байж болно.");
+                continue;
+            }
+            if rows.is_empty() && self.retry {
+                self.retry = false;
+                self.next = Some(Instant::now() + Duration::from_millis(650));
+            }
             let keys: Vec<_> = rows.iter().map(|x| x.1).collect();
             if keys == self.last {
                 continue;
