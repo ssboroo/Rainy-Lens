@@ -9,7 +9,7 @@ import zipfile
 exe=Path(sys.argv[1])
 assert exe.read_bytes()[:2]==b'MZ'
 metadata=json.loads(subprocess.check_output(['cargo','metadata','--locked','--format-version','1']))
-out=Path('dist/Rainy-Lens-0.4-Core.zip')
+out=Path('dist/Rainy-Lens-0.5-Core.zip')
 with zipfile.ZipFile(out,'w',strict_timestamps=False,compression=zipfile.ZIP_DEFLATED) as z:
     z.write(exe,'rainy-lens.exe')
     z.write('dist/lexicon.sqlite3','lexicon.sqlite3')
