@@ -1,4 +1,8 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
+#[cfg(windows)]
+mod ai;
+#[cfg(windows)]
+mod ocr;
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use std::{error::Error, path::Path};
 
