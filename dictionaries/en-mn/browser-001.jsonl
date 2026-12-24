@@ -1,0 +1,95 @@
+{"source":"Reopen closed tab","target":"Хаасан табыг дахин нээх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Clear browsing data","target":"Хөтчийн өгөгдлийг арилгах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Site permissions","target":"Сайтын зөвшөөрөл","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Block pop-ups","target":"Гарч ирэх цонхыг хориглох","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Manage extensions","target":"Өргөтгөлүүдийг удирдах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Restore previous session","target":"Өмнөх сессийг сэргээх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Open link in new tab","target":"Холбоосыг шинэ табд нээх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Copy link address","target":"Холбоосын хаягийг хуулах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Bookmark this page","target":"Энэ хуудсыг хавчуургад нэмэх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Search engine","target":"Хайлтын систем","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Default browser","target":"Үндсэн хөтөч","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Private browsing","target":"Нууц горимоор үзэх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Reading mode","target":"Унших горим","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Reload without cache","target":"Кэш ашиглахгүй дахин ачаалах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Save page as","target":"Хуудсыг өөр нэрээр хадгалах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Certificate expired","target":"Гэрчилгээний хугацаа дууссан","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Server not found","target":"Сервер олдсонгүй","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Allow notifications","target":"Мэдэгдэл зөвшөөрөх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Block third-party cookies","target":"Гуравдагч талын күүкиг хориглох","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Import bookmarks","target":"Хавчуурга импортлох","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Export bookmarks","target":"Хавчуурга экспортлох","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Pin tab","target":"Табыг бэхлэх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Mute site","target":"Сайтын дууг хаах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Unmute site","target":"Сайтын дууг нээх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Close other tabs","target":"Бусад табыг хаах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Close tabs to the right","target":"Баруун талын табуудыг хаах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Duplicate tab","target":"Табыг хувилах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Tab group","target":"Табын бүлэг","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Move tab to new window","target":"Табыг шинэ цонх руу зөөх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"View page source","target":"Хуудасны эх кодыг харах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Inspect element","target":"Элементийг шалгах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Manage saved passwords","target":"Хадгалсан нууц үгсийг удирдах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Autofill addresses","target":"Хаягийг автоматаар бөглөх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Download interrupted","target":"Таталт тасалдсан","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Resume download","target":"Таталтыг үргэлжлүүлэх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Show in folder","target":"Хавтас дотор харуулах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Ask where to save files","target":"Файл хадгалах байршлыг асуух","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Secure connection","target":"Аюулгүй холболт","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Mixed content","target":"Холимог агуулга","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Tracking protection","target":"Мөрдөлтөөс хамгаалах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Reset browser settings","target":"Хөтчийн тохиргоог сэргээх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Hardware acceleration","target":"Техник хангамжийн хурдасгал","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Page zoom","target":"Хуудасны томруулалт","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Always translate this language","target":"Энэ хэлийг үргэлж орчуулах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Never translate this site","target":"Энэ сайтыг хэзээ ч орчуулахгүй","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Find on page","target":"Хуудас дотроос хайх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Open file location","target":"Файлын байршлыг нээх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Network changed","target":"Сүлжээ өөрчлөгдсөн","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Too many redirects","target":"Хэт олон дахин чиглүүлэлт","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Page unresponsive","target":"Хуудас хариу өгөхгүй байна","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Report unsafe site","target":"Аюултай сайтыг мэдээлэх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Clear site data","target":"Сайтын өгөгдлийг арилгах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Manage exceptions","target":"Үл хамаарах нөхцөлүүдийг удирдах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Use system proxy settings","target":"Системийн прокси тохиргоог ашиглах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Enable JavaScript","target":"JavaScript идэвхжүүлэх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Allow camera access","target":"Камер ашиглахыг зөвшөөрөх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Allow microphone access","target":"Микрофон ашиглахыг зөвшөөрөх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Allow location access","target":"Байршил ашиглахыг зөвшөөрөх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Background sync","target":"Дэвсгэр горимын синхрончлол","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Download history","target":"Таталтын түүх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Browsing history","target":"Хөтчийн түүх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Recently closed","target":"Саяхан хаасан","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Open all bookmarks","target":"Бүх хавчуургыг нээх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Bookmark manager","target":"Хавчуургын удирдлага","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Show bookmarks bar","target":"Хавчуургын мөрийг харуулах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Hide bookmarks bar","target":"Хавчуургын мөрийг нуух","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Search tabs","target":"Табуудаас хайх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Send tab to device","target":"Табыг төхөөрөмж рүү илгээх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Copy image address","target":"Зургийн хаягийг хуулах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Open image in new tab","target":"Зургийг шинэ табд нээх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Save image as","target":"Зургийг өөр нэрээр хадгалах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Save link as","target":"Холбоосыг файл болгон хадгалах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Manage languages","target":"Хэлний тохиргоог удирдах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Preferred languages","target":"Сонгосон хэлнүүд","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Use secure DNS","target":"Аюулгүй DNS ашиглах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Delete browsing history","target":"Хөтчийн түүхийг устгах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Clear cached images and files","target":"Кэшлэсэн зураг болон файлуудыг арилгах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Cookies and site data","target":"Күүки болон сайтын өгөгдөл","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Open incognito window","target":"Нууц горимын цонх нээх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Exit full screen","target":"Бүтэн дэлгэцийн горимоос гарах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Install web app","target":"Вэб апп суулгах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Remove web app","target":"Вэб апп устгах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Open in browser","target":"Хөтөч дээр нээх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Manage profiles","target":"Профайлуудыг удирдах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Guest profile","target":"Зочны профайл","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Sync paused","target":"Синхрончлол түр зогссон","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Sync everything","target":"Бүгдийг синхрончлох","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Check for browser updates","target":"Хөтчийн шинэчлэл шалгах","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Relaunch to update","target":"Шинэчлэхийн тулд дахин эхлүүлэх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Experimental features","target":"Туршилтын боломжууд","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Reset all flags","target":"Туршилтын тохиргоог бүгдийг сэргээх","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Invalid certificate","target":"Хүчингүй гэрчилгээ","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Offline page","target":"Офлайн хуудас","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"No internet connection","target":"Интернэт холболт байхгүй","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
+{"source":"Retry connection","target":"Дахин холбогдох","domain":"browser","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial contribution"}
