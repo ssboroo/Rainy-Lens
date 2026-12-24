@@ -1,58 +1,54 @@
-# RAINY LENS 0.3 Beta · Windows 10/11 x64
+# RAINY LENS 0.4 Beta
+RAINY STUDIO
+business@rainy.studio
+90220101
 
-Туршилтын гарын үсэгтэй хувилбар. Windows нийтлэгчийг танихгүй байж болно.
-Байгууллагын хамгаалалт, сертификатын итгэмжлэлийн тохиргоог өөрчлөх шаардлагагүй.
+## Суулгах
 
-1. Rainy-Lens-Beta-Setup.exe нээнэ. Ашиглаж байсан Lens-ээ эхлээд Ctrl + Alt + Q дарж хаана.
-2. Өгүүлбэр орчуулах бол Download EN-MN AI сонгоод таталтыг зөвшөөрнө. Эхний удаа
-   ойролцоогоор 170 MiB татна. Дараа нь офлайнаар ажиллана. Таталт тасарвал
-   Start > Rainy Lens Beta > Install or check AI хэсгээс давтан ажиллуулна.
-3. Дүрс дээрх бичвэр уншихад Windows English (US) OCR хэлний багц шаардлагатай.
-   AI ажиллахгүй бол Microsoft Visual C++ Redistributable x64 суусан эсэхийг шалгана.
-4. Том асаах товч дарна. Эхлэх үед орчуулга унтраалттай байна.
-5. Англи үг дээр хулганаа тогтооно.
+Windows 10/11 Intel ба AMD компьютерт зориулав. ZIP задалж Rainy-Lens-Beta-Setup.exe нээнэ.
+Суулгагч 32 эсвэл 64 битийн үндсэн программыг сонгоно. Өмнөх Rainy Lens ажиллаж байвал
+Ctrl + Alt + Q дарж хаана. Үндсэн тольд интернэт, тусдаа Python, .NET, админ эрх шаардахгүй.
+Туршилтын сертификаттай. Windows нийтлэгчийг баталгаажуулж чадахгүй байж болно.
+Байгууллагын аюулгүй байдлын хоригийг бүү өөрчил.
 
-Auto — заагч тогтоход орчуулж, зургаан секунд тутам дахин шалгана.
-Hover — заагчийн байрлал өөрчлөгдөх бүрд нэг удаа орчуулна.
-Region — дэлгэц дээр хүрээ чирж сонгоно. Баруун товчоор цуцална.
-Хүрээн дотор заагч байрлах үед орчуулна. OCR нь заагчийн ойр орчмыг унших тул
-сонгосон хүрээний гаднах бичвэрийг ч унших боломжтой.
+## Эхлэх
 
-Хөвөгч самбарыг зүүн хэсгээс чирнэ. Цэг дээр дарж асааж, унтраана.
-Самбарын араан дээр дарж үндсэн цонхыг нээж, нууна.
-Үндсэн цонхны араа эсвэл хулганы баруун товчоор цэс нээнэ.
-AI багцгүй үед AI Translation унтраалттай байна. Суулгасны дараа асаана.
+1. Хэлний нэрийг дарж эх хэлээ сонгоно. Англи хэл хамгийн өргөн сантай.
+   Орос, хятад, япон, солонгос хэлэнд түгээмэл цэсний хязгаарлагдмал толь ажиллана.
+2. Auto-г сонгоод том асаах товчийг дарна. Том цонх нуугдаж хөвөгч самбар үлдэнэ.
+3. Word зэрэг орчуулах цонхоо идэвхжүүлнэ. Хулганаа үг дээр тогтоох шаардлагагүй.
+4. Жижиг самбарын цэгээр түр зогсооно. Араагаар үндсэн цонхыг нээнэ.
+   Самбарын зүүн талаас чирж байрлуулна. Хэлний код дээр дарж хэл солино.
+5. Том цонхны араа эсвэл жижиг самбарын баруун товчоор тохиргоо нээж AI, OCR,
+   хэл, Програмын тухай хэсгийг сонгоно. Ctrl + Alt + Q дарж гарна.
 
-Ctrl + Alt + J   Товч, цэс, заасан мөрийг орчуулах
-Ctrl + Alt + K   Зураг дээр заасан мөрийг OCR-оор уншиж орчуулах
-Ctrl + Alt + A   Заагч тогтоход автоматаар орчуулах горим асаах / унтраах
-Ctrl + Alt + Q   Гарах
+Auto — идэвхтэй цонхны танигдсан удирдлагыг монгол бичвэрээр давхарлаж харуулна.
+Эх программын тохиргоо, файл, баримтыг өөрчлөхгүй. Гарын товчлол Ctrl + Alt + A.
+Таб шинэчлэгдэхгүй бол Ctrl + Alt + J дарж дахин уншуулна. Давхардсан эсвэл
+зай хүрэхгүй бичвэр, тусгай дүрслэлтэй цэс, бүх баримт бүрэн орчуулагдахгүй.
+Автоматаар бүтэн дэлгэцийг тасралтгүй уншихгүй. Office дээр OCR асаалттай бол
+цонхны дээд хэсгээс цэсний танил нэрийг нэмж танина. Зураг, текстийг түүх болгон хадгалахгүй.
+Нууц мэдээлэлтэй дэлгэц дээр OCR-ийг унтраана уу.
 
-Автомат горим эхлэхдээ унтраалттай. Идэвхтэй цонхны заагч орчмын 1000 × 136 хүртэл
-пикселийг санах ойд уншина. Нууц мэдээлэлтэй цонхон дээр бүү ашиглаарай.
-Танигдсан нууц үг, засварлах талбарыг алгасдаг ч зурагт байгаа нууц өгөгдлийг
-найдвартай ялгахгүй. Орчуулга болон дэлгэцийн зургийг файлд бичихгүй.
-Хулганаа хөдөлгөхөд тайлбар арилна. Хөдөлгөөнгүй гүйлгэсэн үед хуучин тайлбар
-5 секунд харагдаж болно. Бүх дэлгэцийг зэрэг орчуулахгүй. Толь, AI хариуг нягтална уу.
+Hover — заасан удирдлага эсвэл мөр. Ctrl + Alt + J орчуулах, Ctrl + Alt + K OCR.
+Region — чирж хүрээ сонгоно. Хүрээн доторх заагчийн ойр орчмын мөрийг уншина.
+Энэ хоёр горимд англи өгүүлбэрийн орчуулгад нэмэлт AI багц ашиглаж болно.
+AI загвар болон толь алдаа гаргаж болзошгүй.
 
-Устгахдаа Ctrl + Alt + Q дарж Windows Settings > Apps хэсгээс Rainy Lens 0.3 Beta-г сонгоно.
-Задалсан туршилтын ZIP-д install файлыг ажиллуулна. Суулгасан хавтсыг гараар зөөхгүй.
+## Нэмэлт боломж
 
-## Build and verification
+OCR-д тухайн хэлний Windows OCR багц хэрэгтэй. AI бол 64 битийн нэмэлт.
+Start > Rainy Lens Beta > Install or check AI. Эхний удаа интернэтээр 175 MB орчим татна.
+Зарим машинд Microsoft Visual C++ x64 runtime хэрэгтэй. Татаж дуусгаад тохиргооноос AI-г асаана.
+Устгахдаа программаа хааж Settings > Apps > Rainy Lens 0.4 Beta-г сонгоно.
 
-Rust stable and Windows x64. Build the dictionary with python scripts/build_pack.py --drafts,
-run cargo test --locked, cargo build --release --locked, then run
-python beta/stage.py target/release/rainy-lens.exe and makensis beta/setup.nsi.
-Stage uses the official embeddable CPython archive with pinned digest. The app is native Rust.
-Optional inference uses its own local Python runtime and CTranslate2 CPU worker. No system Python
-is needed. Do not distribute as a trusted commercial build without licensing and Windows QA.
-Test against Windows 10/11 at multiple DPI settings, dialogs, lock, app changes and clean uninstall.
-Use the English OCR pack. Protected surfaces, elevated windows, games and PDF viewers can fail.
+## Developer notes
 
-## Optional model
-
-https://huggingface.co/Tsengel-mn/argos-mongolian
-Tsengel-mn English to Mongolian FP16, GPL-3.0 per publisher, revision in assets.json.
+Build stable Rust for i686 and x86_64. Run python scripts/build_pack.py --drafts,
+then python beta/stage.py EXE64 PYTHON_EMBED_ZIP EXE32 and makensis beta/setup.nsi.
+The optional local worker uses the Tsengel-mn FP16 English to Mongolian model
+https://huggingface.co/Tsengel-mn/argos-mongolian (GPL-3.0 per publisher)
 https://www.gnu.org/licenses/gpl-3.0.html
-Weights and wheels download on explicit consent from Hugging Face and PyPI. Verify commercial
-deployment and training data rights separately. The beta installer does not embed model weights.
+Weights and wheels download separately. See assets.json for digests and revision.
+Verify terminology, licensing, Windows DPI, screen readers, foreground changes,
+resource usage, signing and rollback before any production deployment.
