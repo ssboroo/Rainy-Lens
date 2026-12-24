@@ -49,9 +49,15 @@ def main():
             else:
                 existing[k] = row
     before = len(existing)
+    sources = {k[0] for k in existing}
     added = []
     for path in args.imports:
         for row in read_rows(path):
+            if len(existing) >= TARGET:
+                break
+            if row.get("domain") == "reference" and normalize(row["source"]) in sources:
+                duplicates += 1
+                continue
             if not all(row.get(f) for f in ("license", "provenance", "revision", "path")):
                 rejected += 1
                 continue
@@ -66,13 +72,16 @@ def main():
             row["status"] = "draft"
             existing[k] = row
             added.append(row)
+            sources.add(k[0])
     if args.write and added:
+        args.directory.mkdir(parents=True, exist_ok=True)
+    for offset in range(0, len(added) if args.write else 0, 2500):
         index = 1
         while (args.directory / f"import-{index:05d}.jsonl").exists():
             index += 1
         destination = args.directory / f"import-{index:05d}.jsonl"
         with destination.open("x", encoding="utf-8") as stream:
-            for row in added:
+            for row in added[offset:offset+2500]:
                 stream.write(json.dumps(row, ensure_ascii=False) + "\n")
     print(json.dumps({"existing_unique": before, "new_unique": len(added),
         "total_unique": len(existing), "target": TARGET,
