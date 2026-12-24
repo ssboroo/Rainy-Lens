@@ -2,9 +2,9 @@
 
 **See every application in your own language.**
 
-Rainy Lens is a planned lightweight, native, offline-first universal screen and application-interface translator, built around a Rust engine. Mongolian is the first-class target language; multilingual input and output are long-term goals.
+Rainy Lens is an experimental lightweight, native, offline-first universal screen and application-interface translator, built around a Rust engine. Mongolian is the first-class target language; multilingual input and output are long-term goals.
 
-**Status: requirements and architecture only. No working application or benchmark is available yet.**
+**Windows x64 preview** · [Build and use the offline preview](PREVIEW.md). Press Ctrl + Alt + J over a supported English control for a Mongolian dictionary lookup. Press Ctrl + Alt + Q to exit. The preview uses draft entries. OCR, machine translation, automatic overlays, hardware qualification and signed releases remain pending. The requirements below describe the intended product.
 
 ## Product requirements
 
