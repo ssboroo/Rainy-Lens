@@ -170,20 +170,24 @@ pub fn run(path: PathBuf) -> Result<()> {
                     let text = match ui {
                         Some(t) => t,
                         None if !settings.ocr => return None,
-                        None => match crate::ocr::read(pt, owner) {
+                        None => match crate::ocr::read(pt, owner, settings.lang) {
                             Ok(t) => t?,
                             Err(_) => {
                                 return Some("Windows English OCR тохиргоог шалгана уу".into())
                             }
                         },
                     };
-                    if let Some(t) = db.lookup(&text, None).ok().flatten() {
+                    let key = crate::terms::english(&text, settings.lang)?;
+                    if let Some(t) = crate::terms::caption(&key) {
+                        return Some(t.into());
+                    }
+                    if let Some(t) = db.lookup(&key, None).ok().flatten() {
                         return Some(t);
                     }
                     if !text.chars().any(|c| c.is_ascii_alphabetic()) {
                         return None;
                     }
-                    if !settings.ai {
+                    if !settings.ai || settings.lang != 0 {
                         return None;
                     }
                     if !dir.join("ai/python.exe").is_file() {
@@ -216,6 +220,7 @@ pub fn run(path: PathBuf) -> Result<()> {
             RegisterHotKey(None, i as i32 + 1, mods, *key as u32)?;
         }
         let mut panels = crate::panel::Panels::open(installed)?;
+        let mut overlay = crate::auto::Auto::new(&path)?;
         let mut msg = MSG::default();
         let mut generation = 0u64;
         let mut point = POINT::default();
@@ -245,9 +250,26 @@ pub fn run(path: PathBuf) -> Result<()> {
             }
             if hot && msg.wParam.0 == 4 {
                 panels.state.power = !panels.state.power;
+                if panels.state.power {
+                    panels.collapse();
+                }
                 panels.refresh()?;
             }
             let auto = panels.state.power;
+            overlay.update(&panels, changed || hot)?;
+            if auto && panels.state.mode == 0 {
+                drop(shown.take());
+                pending = false;
+                due = None;
+                owner = HWND::default();
+                if timer == 0 {
+                    timer = SetTimer(None, 0, 85, None);
+                    if timer == 0 {
+                        return Err("Timer unavailable".into());
+                    }
+                }
+                continue;
+            }
             let repeat = auto && panels.state.mode != 1;
             let active = GetForegroundWindow();
             let mut pos = POINT::default();
@@ -271,7 +293,7 @@ pub fn run(path: PathBuf) -> Result<()> {
                 due = if valid && hot && msg.wParam.0 != 4 {
                     Some(Instant::now())
                 } else if auto {
-                    Some(Instant::now() + Duration::from_millis(500))
+                    Some(Instant::now() + Duration::from_millis(140))
                 } else {
                     None
                 };
@@ -316,7 +338,7 @@ pub fn run(path: PathBuf) -> Result<()> {
                 {
                     pending = true;
                 } else if auto {
-                    due = Some(tick + Duration::from_millis(500));
+                    due = Some(tick + Duration::from_millis(140));
                 }
             }
             if auto || pending || shown.is_some() {
