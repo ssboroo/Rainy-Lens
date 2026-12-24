@@ -19,7 +19,7 @@ pub fn notice(text: &str) {
         MessageBoxW(
             None,
             &HSTRING::from(text),
-            w!("RAINY LENS  •  Preview"),
+            w!("RAINY LENS  •  Beta"),
             MB_OK | MB_ICONINFORMATION,
         );
     }
@@ -76,7 +76,7 @@ unsafe fn popup(point: POINT, text: &str) -> Result<Popup> {
     let width = ((text.chars().count() as i32 * 13 + 36) * dpi / 96)
         .clamp(160, 640 * dpi / 96)
         .min(area.right - area.left);
-    let height = 48 * dpi / 96;
+    let height = if text.chars().count() > 38 { 138 } else { 48 } * dpi / 96;
     let x = point
         .x
         .clamp(area.left, (area.right - width).max(area.left));
@@ -90,7 +90,7 @@ unsafe fn popup(point: POINT, text: &str) -> Result<Popup> {
         WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED | WS_EX_TRANSPARENT,
         w!("STATIC"),
         &HSTRING::from(text),
-        WS_POPUP | WS_BORDER | WINDOW_STYLE(0x0001 | 0x0080 | 0x0200 | 0x4000),
+        WS_POPUP | WS_BORDER | WINDOW_STYLE(0x0001 | 0x0080 | 0x4000),
         x,
         y,
         width,
@@ -129,117 +129,206 @@ unsafe fn popup(point: POINT, text: &str) -> Result<Popup> {
 
 pub fn run(path: PathBuf) -> Result<()> {
     let db = Lens::open(&path)?;
-    let (tx, rx) = sync_channel::<(u64, POINT)>(1);
+    let dir = path.parent().ok_or("Install directory")?.to_path_buf();
+    let (tx, rx) = sync_channel::<(u64, POINT, isize, bool)>(1);
     let (send, receive) = sync_channel(2);
     let (ready, init) = sync_channel(1);
     std::thread::spawn(move || unsafe {
-        if CoInitializeEx(None, COINIT_MULTITHREADED).is_err() {
+        use windows::Win32::System::WinRT::*;
+        if RoInitialize(RO_INIT_MULTITHREADED).is_err() {
             return;
         }
         if let Ok(api) =
             CoCreateInstance::<_, IUIAutomation>(&CUIAutomation, None, CLSCTX_INPROC_SERVER)
         {
             let _ = ready.send(());
-            while let Ok((id, pt)) = rx.recv() {
-                let hit = label(&api, pt)
-                    .ok()
-                    .flatten()
-                    .and_then(|s| db.lookup(&s, None).ok().flatten());
+            let mut ai = None;
+            while let Ok((id, pt, handle, force)) = rx.recv() {
+                let owner = HWND(handle as *mut _);
+                let hit = (|| -> Option<String> {
+                    if GetForegroundWindow() != owner
+                        || GetAncestor(WindowFromPoint(pt), GA_ROOT) != owner
+                    {
+                        return None;
+                    }
+                    let el = api.ElementFromPoint(pt).ok()?;
+                    if el.CurrentIsPassword().ok()?.as_bool()
+                        || el.CurrentControlType().ok()? == UIA_EditControlTypeId
+                        || el.CurrentIsOffscreen().ok()?.as_bool()
+                    {
+                        return None;
+                    }
+                    let ui = if force {
+                        None
+                    } else {
+                        label(&api, pt)
+                            .ok()
+                            .flatten()
+                            .filter(|s| !s.trim().is_empty())
+                    };
+                    let text = match ui {
+                        Some(t) => t,
+                        None => match crate::ocr::read(pt, owner) {
+                            Ok(t) => t?,
+                            Err(_) => {
+                                return Some("Windows English OCR тохиргоог шалгана уу".into())
+                            }
+                        },
+                    };
+                    if let Some(t) = db.lookup(&text, None).ok().flatten() {
+                        return Some(t);
+                    }
+                    if !text.chars().any(|c| c.is_ascii_alphabetic()) {
+                        return None;
+                    }
+                    if !dir.join("ai/python.exe").is_file() {
+                        return Some("AI багц суулгаагүй байна".into());
+                    }
+                    if ai.is_none() {
+                        ai = crate::ai::Worker::launch(&dir).ok();
+                    }
+                    match ai.as_mut()?.translate(&text) {
+                        Ok(t) => t,
+                        Err(_) => {
+                            ai = None;
+                            Some("AI багцын шалгалтыг дахин ажиллуулна уу".into())
+                        }
+                    }
+                })();
                 if send.send((id, hit)).is_err() {
                     break;
                 }
             }
         }
-        CoUninitialize()
+        RoUninitialize()
     });
     init.recv_timeout(Duration::from_secs(5))
         .map_err(|_| "UI Automation эхэлсэнгүй")?;
     unsafe {
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         let mods = MOD_CONTROL | MOD_ALT | MOD_NOREPEAT;
-        RegisterHotKey(None, 1, mods, b'J' as u32)?;
-        RegisterHotKey(None, 2, mods, b'Q' as u32)?;
-        notice("Англи товч эсвэл цэс дээр хулганаа байрлуулаад Ctrl + Alt + J дарна уу.\nCtrl + Alt + Q дарж гарна.\n\nОрчуулга хяналтын шатанд байна. Интернэт шаардлагагүй.");
+        for (i, key) in b"JQKA".iter().enumerate() {
+            RegisterHotKey(None, i as i32 + 1, mods, *key as u32)?;
+        }
+        notice("Ctrl + Alt + J   Орчуулах\nCtrl + Alt + K   Зураг дээрх мөрийг унших\nCtrl + Alt + A   Автомат горим асаах / унтраах\nCtrl + Alt + Q   Гарах\n\nХулганаа англи үг дээр тогтооно уу. Зөвхөн заагч орчмын мөрийг уншина. Автомат горим анх унтраалттай.");
         let mut msg = MSG::default();
         let mut generation = 0u64;
         let mut point = POINT::default();
         let mut owner = HWND::default();
         let mut area = RECT::default();
-        let mut shown = None;
+        let mut shown: Option<Popup> = None;
+        let mut auto = false;
+        let mut pending = false;
+        let mut tick = Instant::now();
+        let mut due = None;
         let mut timer = 0;
-        let mut start = Instant::now();
         loop {
             match GetMessageW(&mut msg, None, 0, 0).0 {
                 -1 => return Err(windows::core::Error::from_win32().into()),
                 0 => break,
                 _ => {}
             }
-            if msg.message == WM_HOTKEY {
-                if let Some(w) = shown.take() {
-                    drop(w);
-                }
-                if timer != 0 {
-                    let _ = KillTimer(None, timer);
-                    timer = 0;
-                }
-                if msg.wParam.0 == 2 {
-                    break;
-                }
-                owner = GetForegroundWindow();
-                if owner.is_invalid()
-                    || GetCursorPos(&mut point).is_err()
-                    || GetWindowRect(owner, &mut area).is_err()
-                    || GetAncestor(WindowFromPoint(point), GA_ROOT) != owner
-                {
-                    continue;
-                }
-                generation += 1;
-                start = Instant::now();
-                if tx.try_send((generation, point)).is_ok() {
-                    timer = SetTimer(None, 0, 40, None);
-                    if timer == 0 {
-                        return Err("Timer unavailable".into());
-                    }
-                }
-            } else if msg.message == WM_TIMER && timer != 0 && msg.wParam.0 == timer {
-                let mut now = POINT::default();
-                let mut bounds = RECT::default();
-                if start.elapsed() > Duration::from_secs(3)
-                    || GetCursorPos(&mut now).is_err()
-                    || now != point
-                    || GetForegroundWindow() != owner
-                    || GetWindowRect(owner, &mut bounds).is_err()
-                    || bounds != area
-                    || IsIconic(owner).as_bool()
-                {
-                    if let Some(w) = shown.take() {
-                        drop(w);
-                    }
-                    let _ = KillTimer(None, timer);
-                    timer = 0;
-                    continue;
-                }
-                while let Ok((id, hit)) = receive.try_recv() {
-                    if id == generation
-                        && start.elapsed() < Duration::from_secs(1)
-                        && GetAncestor(WindowFromPoint(point), GA_ROOT) == owner
-                    {
+            let hot = msg.message == WM_HOTKEY;
+            if !(hot || msg.message == WM_TIMER && timer != 0 && msg.wParam.0 == timer) {
+                let _ = TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+                continue;
+            }
+            if hot && msg.wParam.0 == 2 {
+                break;
+            }
+            if hot && msg.wParam.0 == 4 {
+                auto = !auto;
+                drop(shown.take());
+                notice(if auto {
+                    "Автомат горим асаалттай"
+                } else {
+                    "Автомат горим унтраалттай"
+                });
+            }
+            let active = GetForegroundWindow();
+            let mut pos = POINT::default();
+            let mut bounds = RECT::default();
+            let valid = !active.is_invalid()
+                && GetCursorPos(&mut pos).is_ok()
+                && GetWindowRect(active, &mut bounds).is_ok()
+                && !IsIconic(active).as_bool()
+                && GetAncestor(WindowFromPoint(pos), GA_ROOT) == active;
+            if hot || !valid || pos != point || active != owner || bounds != area {
+                generation = generation.wrapping_add(1);
+                drop(shown.take());
+                point = pos;
+                owner = active;
+                area = bounds;
+                pending = false;
+                due = if valid && hot && msg.wParam.0 != 4 {
+                    Some(Instant::now())
+                } else if auto {
+                    Some(Instant::now() + Duration::from_millis(500))
+                } else {
+                    None
+                };
+            }
+            while let Ok((id, hit)) = receive.try_recv() {
+                if id == generation && valid && pending {
+                    pending = false;
+                    if hit.is_some() || !auto {
                         shown = Some(popup(
                             point,
                             hit.as_deref().unwrap_or("Тохирох орчуулга олдсонгүй"),
                         )?);
                     }
+                    tick = Instant::now();
+                    if auto {
+                        due = Some(tick + Duration::from_secs(6));
+                    }
                 }
-            } else {
-                let _ = TranslateMessage(&msg);
-                DispatchMessageW(&msg);
+            }
+            if shown.is_some() && tick.elapsed() > Duration::from_secs(5) {
+                drop(shown.take());
+            }
+            if pending && tick.elapsed() > Duration::from_secs(15) {
+                pending = false;
+                generation = generation.wrapping_add(1);
+                if auto {
+                    due = Some(Instant::now() + Duration::from_secs(2));
+                }
+            }
+            if valid && due.is_some_and(|d| d <= Instant::now()) {
+                due = None;
+                tick = Instant::now();
+                if tx
+                    .try_send((
+                        generation,
+                        point,
+                        owner.0 as isize,
+                        hot && msg.wParam.0 == 3,
+                    ))
+                    .is_ok()
+                {
+                    pending = true;
+                } else if auto {
+                    due = Some(tick + Duration::from_millis(500));
+                }
+            }
+            if auto || pending || shown.is_some() {
+                if timer == 0 {
+                    timer = SetTimer(None, 0, 65, None);
+                    if timer == 0 {
+                        return Err("Timer unavailable".into());
+                    }
+                }
+            } else if timer != 0 {
+                let _ = KillTimer(None, timer);
+                timer = 0;
             }
         }
         if timer != 0 {
             let _ = KillTimer(None, timer);
         }
-        let _ = UnregisterHotKey(None, 1);
-        let _ = UnregisterHotKey(None, 2);
+        for i in 1..=4 {
+            let _ = UnregisterHotKey(None, i);
+        }
     }
     Ok(())
 }
