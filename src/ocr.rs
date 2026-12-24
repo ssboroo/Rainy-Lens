@@ -9,8 +9,8 @@ use windows::{
     Win32::{Foundation::*, Graphics::Gdi::*, UI::WindowsAndMessaging::*},
 };
 
-pub unsafe fn read(pt: POINT, owner: HWND) -> Result<Option<String>> {
-    let lang = Language::CreateLanguage(&HSTRING::from("en-US"))?;
+pub unsafe fn read(pt: POINT, owner: HWND, lang_id: usize) -> Result<Option<String>> {
+    let lang = Language::CreateLanguage(&HSTRING::from(crate::terms::LANG[lang_id].2))?;
     if !OcrEngine::IsLanguageSupported(&lang)? {
         return Err("English OCR unavailable".into());
     }
@@ -33,6 +33,30 @@ pub unsafe fn read(pt: POINT, owner: HWND) -> Result<Option<String>> {
     {
         return Ok(None);
     }
+    let Some(result) = recognize(owner, x, y, width, height, &engine)? else {
+        return Ok(None);
+    };
+    for line in result.Lines()? {
+        for word in line.Words()? {
+            let b = word.BoundingRect()?;
+            let dx = (p.x - x) as f32 - b.X;
+            let dy = (p.y - y) as f32 - b.Y;
+            if dx >= -5.0 && dx <= b.Width + 5.0 && dy >= -3.0 && dy <= b.Height + 3.0 {
+                return Ok(Some(line.Text()?.to_string()));
+            }
+        }
+    }
+    Ok(None)
+}
+
+unsafe fn recognize(
+    owner: HWND,
+    x: i32,
+    y: i32,
+    width: i32,
+    height: i32,
+    engine: &OcrEngine,
+) -> Result<Option<windows::Media::Ocr::OcrResult>> {
     let mut info = BITMAPINFO::default();
     info.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
     info.bmiHeader.biWidth = width;
@@ -71,15 +95,74 @@ pub unsafe fn read(pt: POINT, owner: HWND) -> Result<Option<String>> {
         height,
     )?;
     let result = engine.RecognizeAsync(&image)?.get()?;
+
+    Ok(Some(result))
+}
+
+pub unsafe fn ribbon(owner: HWND, lang_id: usize, dpi: i32) -> Result<Vec<(RECT, String)>> {
+    let lang = Language::CreateLanguage(&HSTRING::from(crate::terms::LANG[lang_id].2))?;
+    let engine = OcrEngine::TryCreateFromLanguage(&lang)?;
+    let mut r = RECT::default();
+    GetClientRect(owner, &mut r)?;
+    let mut origin = POINT::default();
+    ClientToScreen(owner, &mut origin).ok()?;
+    let mut out = vec![];
+    let width = r
+        .right
+        .min(OcrEngine::MaxImageDimension()? as i32)
+        .min(4096);
+    let height = r.bottom.min(222 * dpi / 96);
+    if width < 40 || height < 40 || GetForegroundWindow() != owner {
+        return Ok(out);
+    }
+    let Some(result) = recognize(owner, 0, 0, width, height, &engine)? else {
+        return Ok(out);
+    };
     for line in result.Lines()? {
+        let mut words = vec![];
         for word in line.Words()? {
             let b = word.BoundingRect()?;
-            let dx = (p.x - x) as f32 - b.X;
-            let dy = (p.y - y) as f32 - b.Y;
-            if dx >= -5.0 && dx <= b.Width + 5.0 && dy >= -3.0 && dy <= b.Height + 3.0 {
-                return Ok(Some(line.Text()?.to_string()));
+            let x = origin.x + b.X as i32;
+            let y = origin.y + b.Y as i32;
+            words.push((
+                RECT {
+                    left: x,
+                    top: y,
+                    right: x + b.Width as i32,
+                    bottom: y + b.Height as i32,
+                },
+                word.Text()?.to_string(),
+            ));
+        }
+        let mut i = 0;
+        while i < words.len() {
+            let mut rect = words[i].0;
+            let mut text = String::new();
+            let mut step = 1;
+            let mut best = None;
+            for (n, (b, t)) in words.iter().skip(i).take(4).enumerate() {
+                if n > 0 && b.left - rect.right > 11 * dpi / 96 {
+                    break;
+                }
+                if n > 0 {
+                    text.push(' ')
+                }
+                text.push_str(t);
+                rect.right = b.right;
+                rect.top = rect.top.min(b.top);
+                rect.bottom = rect.bottom.max(b.bottom);
+                if let Some(v) =
+                    crate::terms::english(&text, lang_id).and_then(|s| crate::terms::caption(&s))
+                {
+                    best = Some((rect, v.to_string()));
+                    step = n + 1;
+                }
             }
+            if let Some(pair) = best {
+                out.push(pair);
+            }
+            i += step;
         }
     }
-    Ok(None)
+    Ok(out)
 }
