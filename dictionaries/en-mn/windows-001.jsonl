@@ -1,0 +1,100 @@
+{"source":"Account","target":"Бүртгэл","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Sign in","target":"Нэвтрэх","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Sign out","target":"Гарах","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Password","target":"Нууц үг","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Username","target":"Хэрэглэгчийн нэр","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Network","target":"Сүлжээ","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Display","target":"Дэлгэц","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Sound","target":"Дуу","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Volume","target":"Дууны хэмжээ","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Brightness","target":"Гэрэлтүүлэг","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Battery","target":"Батарей","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Power","target":"Тэжээл","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Restart","target":"Дахин асаах","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Shut down","target":"Унтраах","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Sleep","target":"Унтах горим","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Lock screen","target":"Дэлгэц түгжих","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Language","target":"Хэл","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Region","target":"Бүс нутаг","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Date and time","target":"Огноо ба цаг","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Notifications","target":"Мэдэгдэл","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Privacy","target":"Нууцлал","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Security","target":"Аюулгүй байдал","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Storage","target":"Хадгалах зай","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Devices","target":"Төхөөрөмжүүд","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Printer","target":"Хэвлэгч","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Scanner","target":"Сканнер","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Mouse","target":"Хулгана","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Keyboard","target":"Гар","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Touchpad","target":"Мэдрэгч самбар","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Accessibility","target":"Хүртээмж","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Update","target":"Шинэчлэлт","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Check for updates","target":"Шинэчлэлт шалгах","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Install","target":"Суулгах","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Uninstall","target":"Устгах","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Download","target":"Татах","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Upload","target":"Байршуулах","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Connect","target":"Холбох","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Disconnect","target":"Салгах","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Connected","target":"Холбогдсон","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Disconnected","target":"Холболт салсан","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Available","target":"Боломжтой","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Unavailable","target":"Боломжгүй","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Default","target":"Өгөгдмөл","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Advanced settings","target":"Нарийвчилсан тохиргоо","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Reset settings","target":"Тохиргоог сэргээх","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Troubleshoot","target":"Алдаа оношлох","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"System information","target":"Системийн мэдээлэл","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Task Manager","target":"Даалгаврын менежер","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Device Manager","target":"Төхөөрөмжийн менежер","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Control Panel","target":"Удирдлагын самбар","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"File Explorer","target":"Файл хөтөч","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Recycle Bin","target":"Хогийн сав","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Desktop","target":"Ажлын дэлгэц","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Taskbar","target":"Даалгаврын мөр","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Start menu","target":"Эхлэх цэс","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Screen resolution","target":"Дэлгэцийн нягтрал","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Refresh rate","target":"Шинэчлэгдэх давтамж","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Orientation","target":"Чиглэл","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Portrait","target":"Босоо","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Landscape","target":"Хэвтээ","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Scale","target":"Масштаб","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Dark mode","target":"Харанхуй горим","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Light mode","target":"Цайвар горим","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Airplane mode","target":"Нислэгийн горим","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Mobile hotspot","target":"Зөөврийн хандалтын цэг","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Proxy","target":"Прокси","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"IP address","target":"IP хаяг","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Subnet mask","target":"Дэд сүлжээний маск","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Default gateway","target":"Өгөгдмөл гарц","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Network adapter","target":"Сүлжээний адаптер","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Data usage","target":"Өгөгдлийн хэрэглээ","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Metered connection","target":"Хэмжээст холболт","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Public network","target":"Нийтийн сүлжээ","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Private network","target":"Хувийн сүлжээ","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Disk space","target":"Дискний зай","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Free space","target":"Сул зай","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Used space","target":"Ашигласан зай","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Temporary files","target":"Түр файлууд","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"File history","target":"Файлын түүх","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"System restore","target":"Систем сэргээх","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Recovery options","target":"Сэргээх сонголтууд","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Safe mode","target":"Аюулгүй горим","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Startup apps","target":"Асаахад ажиллах програмууд","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Background apps","target":"Дэвсгэрт ажиллах програмууд","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Installed apps","target":"Суулгасан програмууд","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"App permissions","target":"Програмын зөвшөөрөл","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Location services","target":"Байршлын үйлчилгээ","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Microphone","target":"Микрофон","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Camera","target":"Камер","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Clipboard","target":"Түр санах ой","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Screen reader","target":"Дэлгэц уншигч","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Magnifier","target":"Томруулагч","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"High contrast","target":"Өндөр ялгарал","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Text size","target":"Бичвэрийн хэмжээ","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Time zone","target":"Цагийн бүс","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Input method","target":"Оруулах арга","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Spell check","target":"Зөв бичих дүрэм шалгах","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Automatic updates","target":"Автомат шинэчлэлт","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Pause updates","target":"Шинэчлэлтийг түр зогсоох","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Update history","target":"Шинэчлэлтийн түүх","domain":"windows","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
