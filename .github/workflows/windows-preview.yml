@@ -28,7 +28,9 @@ jobs:
       - run: |
           $p = Start-Process target/release/rainy-lens.exe -ArgumentList 'dist/lexicon.sqlite3','File' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw 'Pack lookup failed' }
-      - run: python beta/stage.py target/release/rainy-lens.exe
+      - run: rustup target add i686-pc-windows-msvc
+      - run: cargo build --release --locked --target i686-pc-windows-msvc
+      - run: python beta/stage.py target/release/rainy-lens.exe - target/i686-pc-windows-msvc/release/rainy-lens.exe
       - name: Build installer and verify private install
         run: |
           $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
