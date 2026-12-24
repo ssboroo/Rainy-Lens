@@ -219,6 +219,8 @@ pub fn run(path: PathBuf) -> Result<()> {
         for (i, key) in b"JQKA".iter().enumerate() {
             RegisterHotKey(None, i as i32 + 1, mods, *key as u32)?;
         }
+        let original_key = RegisterHotKey(None, 5, mods, b'O' as u32).is_ok();
+        let mut peek = false;
         let mut panels = crate::panel::Panels::open(installed)?;
         let mut overlay = crate::auto::Auto::new(&path)?;
         let mut msg = MSG::default();
@@ -256,7 +258,15 @@ pub fn run(path: PathBuf) -> Result<()> {
                 panels.refresh()?;
             }
             let auto = panels.state.power;
-            overlay.update(&panels, changed || hot)?;
+            let original = hot && msg.wParam.0 == 5;
+            if original && !(auto && panels.state.mode == 0) {
+                continue;
+            }
+            peek = (original || peek)
+                && auto
+                && panels.state.mode == 0
+                && GetAsyncKeyState(b'O' as i32) < 0;
+            overlay.update(&panels, changed || (hot && !original), peek)?;
             if auto && panels.state.mode == 0 {
                 drop(shown.take());
                 pending = false;
@@ -355,6 +365,9 @@ pub fn run(path: PathBuf) -> Result<()> {
         }
         if timer != 0 {
             let _ = KillTimer(None, timer);
+        }
+        if original_key {
+            let _ = UnregisterHotKey(None, 5);
         }
         for i in 1..=4 {
             let _ = UnregisterHotKey(None, i);
