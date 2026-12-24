@@ -1,0 +1,50 @@
+{"source":"Mean","target":"Арифметик дундаж","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Median","target":"Медиан","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Mode","target":"Моод","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Standard deviation","target":"Стандарт хазайлт","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Variance","target":"Дисперс","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Correlation","target":"Хамаарал","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Regression","target":"Регресс","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Dependent variable","target":"Хамаарах хувьсагч","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Independent variable","target":"Үл хамаарах хувьсагч","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Missing values","target":"Дутуу утгууд","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Frequency table","target":"Давтамжийн хүснэгт","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Descriptive statistics","target":"Тайлбарлах статистик","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Confidence interval","target":"Итгэлцлийн интервал","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Significance level","target":"Ач холбогдлын түвшин","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Null hypothesis","target":"Тэг таамаглал","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Alternative hypothesis","target":"Өрсөлдөх таамаглал","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Sample size","target":"Түүврийн хэмжээ","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Population","target":"Эх олонлог","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Random sample","target":"Санамсаргүй түүвэр","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Normal distribution","target":"Хэвийн тархалт","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Histogram","target":"Гистограмм","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Box plot","target":"Хайрцган диаграмм","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Outlier","target":"Хэт ялгарах утга","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Degrees of freedom","target":"Чөлөөний зэрэг","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Standard error","target":"Стандарт алдаа","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Chi-square test","target":"Хи квадрат шалгуур","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Paired samples","target":"Хосолсон түүвэр","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Independent samples","target":"Үл хамаарах түүвэр","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Factor analysis","target":"Хүчин зүйлийн шинжилгээ","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Principal component analysis","target":"Үндсэн бүрэлдэхүүний шинжилгээ","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Cluster analysis","target":"Бүлэглэлийн шинжилгээ","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Reliability analysis","target":"Найдвартай байдлын шинжилгээ","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Data editor","target":"Өгөгдөл засварлагч","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Variable view","target":"Хувьсагчийн харагдац","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Data view","target":"Өгөгдлийн харагдац","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Value labels","target":"Утгын шошго","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Recode variables","target":"Хувьсагчийг дахин кодлох","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Compute variable","target":"Хувьсагч тооцоолох","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Select cases","target":"Ажиглалтуудыг сонгох","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Weight cases","target":"Ажиглалтуудыг жигнэх","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Split file","target":"Файлыг бүлгээр хуваах","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Matrix","target":"Матриц","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Eigenvalue","target":"Хувийн утга","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Eigenvector","target":"Хувийн вектор","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Transpose","target":"Хөрвүүлэн байрлуулах","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Determinant","target":"Тодорхойлогч","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Numerical integration","target":"Тоон интегралчлал","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Differential equation","target":"Дифференциал тэгшитгэл","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Optimization","target":"Оновчлол","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Convergence","target":"Нийлэл","domain":"science","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
