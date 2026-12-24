@@ -57,6 +57,21 @@ unsafe fn recognize(
     height: i32,
     engine: &OcrEngine,
 ) -> Result<Option<windows::Media::Ocr::OcrResult>> {
+    let Some(data) = pixels(owner, x, y, width, height)? else {
+        return Ok(None);
+    };
+    decode(data, width, height, engine)
+}
+pub unsafe fn pixels(
+    owner: HWND,
+    x: i32,
+    y: i32,
+    width: i32,
+    height: i32,
+) -> Result<Option<Vec<u8>>> {
+    if width <= 0 || height <= 0 || i64::from(width) * i64::from(height) > 10000000 {
+        return Ok(None);
+    }
     let mut info = BITMAPINFO::default();
     info.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
     info.bmiHeader.biWidth = width;
@@ -66,6 +81,10 @@ unsafe fn recognize(
     let mut ptr = std::ptr::null_mut();
     let bitmap = CreateDIBSection(None, &info, DIB_RGB_COLORS, &mut ptr, None, 0)?;
     let dc = GetDC(owner);
+    if dc.is_invalid() {
+        let _ = DeleteObject(bitmap);
+        return Ok(None);
+    }
     let mem = CreateCompatibleDC(dc);
     let old = SelectObject(mem, bitmap);
     let copied = BitBlt(mem, 0, 0, width, height, dc, x, y, SRCCOPY);
@@ -80,9 +99,14 @@ unsafe fn recognize(
         None
     };
     let _ = DeleteObject(bitmap);
-    let Some(mut bytes) = pixels else {
-        return Ok(None);
-    };
+    Ok(pixels)
+}
+fn decode(
+    mut bytes: Vec<u8>,
+    width: i32,
+    height: i32,
+    engine: &OcrEngine,
+) -> Result<Option<windows::Media::Ocr::OcrResult>> {
     for a in bytes.iter_mut().skip(3).step_by(4) {
         *a = 255;
     }
@@ -99,9 +123,13 @@ unsafe fn recognize(
     Ok(Some(result))
 }
 
-pub unsafe fn ribbon(owner: HWND, lang_id: usize, dpi: i32) -> Result<Vec<(RECT, String)>> {
-    let lang = Language::CreateLanguage(&HSTRING::from(crate::terms::LANG[lang_id].2))?;
-    let engine = OcrEngine::TryCreateFromLanguage(&lang)?;
+pub type RibbonCache = Option<(u64, Vec<(RECT, String)>)>;
+pub unsafe fn ribbon(
+    cache: &mut RibbonCache,
+    owner: HWND,
+    lang_id: usize,
+    dpi: i32,
+) -> Result<Vec<(RECT, String)>> {
     let mut r = RECT::default();
     GetClientRect(owner, &mut r)?;
     let mut origin = POINT::default();
@@ -115,7 +143,27 @@ pub unsafe fn ribbon(owner: HWND, lang_id: usize, dpi: i32) -> Result<Vec<(RECT,
     if width < 40 || height < 40 || GetForegroundWindow() != owner {
         return Ok(out);
     }
-    let Some(result) = recognize(owner, 0, 0, width, height, &engine)? else {
+    let Some(data) = pixels(owner, 0, 0, width, height)? else {
+        return Ok(out);
+    };
+    let key = crate::layout::fingerprint((
+        owner.0 as usize,
+        lang_id,
+        dpi,
+        width,
+        height,
+        origin.x,
+        origin.y,
+        &data,
+    ));
+    if let Some((k, rows)) = cache {
+        if *k == key {
+            return Ok(rows.clone());
+        }
+    }
+    let lang = Language::CreateLanguage(&HSTRING::from(crate::terms::LANG[lang_id].2))?;
+    let engine = OcrEngine::TryCreateFromLanguage(&lang)?;
+    let Some(result) = decode(data, width, height, &engine)? else {
         return Ok(out);
     };
     for line in result.Lines()? {
@@ -159,10 +207,17 @@ pub unsafe fn ribbon(owner: HWND, lang_id: usize, dpi: i32) -> Result<Vec<(RECT,
                 }
             }
             if let Some(pair) = best {
-                out.push(pair);
+                let (mut r, v) = pair;
+                let pad = 4 * dpi / 96;
+                r.left -= pad;
+                r.right += pad;
+                r.top -= pad;
+                r.bottom += pad;
+                out.push((r, v));
             }
             i += step;
         }
     }
+    *cache = Some((key, out.clone()));
     Ok(out)
 }
