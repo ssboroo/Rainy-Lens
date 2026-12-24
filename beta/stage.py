@@ -12,7 +12,7 @@ subprocess.run([sys.executable,'scripts/package_preview.py',sys.argv[1]],check=T
 stage=Path('dist/stage')
 if stage.exists():
     shutil.rmtree(stage)
-with ZipFile('dist/Rainy-Lens-0.2-Core.zip') as core:
+with ZipFile('dist/Rainy-Lens-0.3-Core.zip') as core:
     core.extractall(stage)
 asset=json.loads(Path('beta/assets.json').read_text())[0]
 with tempfile.TemporaryDirectory() as tmp:
