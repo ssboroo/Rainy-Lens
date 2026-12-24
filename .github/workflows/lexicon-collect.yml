@@ -1,0 +1,34 @@
+name: RAINY Lexicon collection
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 2 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: lexicon-collection
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install polib
+      - name: Collect approved sources
+        run: |
+          if [ -f dictionaries/sources.json ]; then
+            python scripts/collect_lexicon.py dictionaries/sources.json --output /tmp/collected.jsonl
+            python scripts/merge_lexicon.py /tmp/collected.jsonl --write | tee lexicon-report.json
+          else
+            echo 'No approved source manifest; collection skipped.'
+            python scripts/merge_lexicon.py | tee lexicon-report.json
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lexicon-collection
+          path: |
+            dictionaries/en-mn/*.jsonl
+            lexicon-report.json
