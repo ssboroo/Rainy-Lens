@@ -1,0 +1,10 @@
+[
+  {
+    "url": "https://github.com/LibreOffice/translations.git",
+    "revision": "da48e72c31464c0c6193df2502a680aedc086bcc",
+    "glob": "source/mn/**/*.po",
+    "domain": "office",
+    "license": "Pending translation-specific license verification",
+    "license_reviewed": false
+  }
+]
