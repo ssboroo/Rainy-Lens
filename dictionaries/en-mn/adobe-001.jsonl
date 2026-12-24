@@ -1,0 +1,100 @@
+{"source":"Adjustment layer","target":"Тохируулгын давхарга","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Layer mask","target":"Давхаргын маск","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Clipping mask","target":"Хязгаарлах маск","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Smart object","target":"Ухаалаг объект","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Rasterize","target":"Растер дүрс болгох","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Flatten image","target":"Зургийн давхаргуудыг нэгтгэх","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Merge layers","target":"Давхаргууд нэгтгэх","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Duplicate layer","target":"Давхарга хувилах","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Lock layer","target":"Давхарга түгжих","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Fill opacity","target":"Дүүргэлтийн тунгалаг бус байдал","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Stroke","target":"Хүрээний зураас","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Fill color","target":"Дүүргэлтийн өнгө","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Foreground color","target":"Урд талын өнгө","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Background color","target":"Дэвсгэр өнгө","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Color picker","target":"Өнгө сонгогч","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Swatches","target":"Өнгөний дээжүүд","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Color balance","target":"Өнгөний тэнцвэр","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Hue","target":"Өнгөний туяа","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Saturation","target":"Өнгөний ханалт","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Exposure","target":"Гэрэл авалт","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Contrast","target":"Ялгарал","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Levels","target":"Түвшин","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Curves","target":"Муруйн тохируулга","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Vibrance","target":"Өнгөний эрч","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Shadows","target":"Сүүдэртэй хэсгүүд","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Highlights","target":"Гэрэлтэй хэсгүүд","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"White balance","target":"Цагаан өнгөний тэнцвэр","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Color temperature","target":"Өнгөний температур","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Tint","target":"Өнгөний хазайлт","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Desaturate","target":"Өнгөний ханалтыг арилгах","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Invert colors","target":"Өнгийг урвуулах","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Threshold","target":"Босго утга","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Posterize","target":"Өнгөний түвшнийг цөөлөх","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Gaussian blur","target":"Гауссын бүдгэрүүлэлт","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Motion blur","target":"Хөдөлгөөний бүдгэрүүлэлт","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Sharpen","target":"Тодрол нэмэх","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Unsharp mask","target":"Тодрол нэмэх маск","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Noise reduction","target":"Шуугиан бууруулах","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Add noise","target":"Шуугиан нэмэх","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Clone stamp","target":"Хуулбарлах тамга","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Healing brush","target":"Сэргээн засах бийр","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Spot healing brush","target":"Толбо арилгах бийр","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Patch tool","target":"Нөхөх хэрэгсэл","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Eraser tool","target":"Баллуур","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Magic wand","target":"Шидэт саваа","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Quick selection","target":"Шуурхай сонголт","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Object selection","target":"Объект сонгох","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Lasso tool","target":"Чөлөөт хүрээлэх хэрэгсэл","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Polygonal lasso","target":"Олон өнцөгт хүрээлэх хэрэгсэл","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Rectangular marquee","target":"Тэгш өнцөгт сонголт","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Elliptical marquee","target":"Зууван сонголт","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Feather selection","target":"Сонголтын ирмэг зөөлрүүлэх","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Invert selection","target":"Сонголтыг урвуулах","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Deselect","target":"Сонголтыг цуцлах","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Select subject","target":"Гол объектыг сонгох","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Remove background","target":"Дэвсгэр арилгах","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Content-aware fill","target":"Агуулгад тулгуурлан дүүргэх","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Free transform","target":"Чөлөөт хувиргалт","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Warp","target":"Муруйлган хувиргах","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Distort","target":"Гажуудуулах","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Perspective","target":"Алслалтын дүрслэл","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Flip horizontal","target":"Хэвтээгээр толин тусгах","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Flip vertical","target":"Босоогоор толин тусгах","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Rotate canvas","target":"Зургийн талбарыг эргүүлэх","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Image size","target":"Зургийн хэмжээ","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Canvas size","target":"Зургийн талбарын хэмжээ","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Resample","target":"Пикселийн тоог дахин тооцох","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Pixel aspect ratio","target":"Пикселийн талуудын харьцаа","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Artboard","target":"Ажлын хавтан","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Pen tool","target":"Үзэг хэрэгсэл","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Anchor point","target":"Тулгуур цэг","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Bezier curve","target":"Безьегийн муруй","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Direct selection","target":"Шууд сонголт","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Pathfinder","target":"Дүрс нэгтгэх хэрэгсэл","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Compound path","target":"Нийлмэл зам","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Outline stroke","target":"Зураасыг дүрс болгох","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Expand appearance","target":"Харагдах байдлыг задлах","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Image trace","target":"Зургийг векторчлох","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Shape builder","target":"Дүрс бүтээх хэрэгсэл","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Gradient mesh","target":"Өнгөний шилжилтийн тор","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Pattern fill","target":"Хээтэй дүүргэлт","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Align objects","target":"Объектуудыг зэрэгцүүлэх","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Distribute spacing","target":"Зайг жигд хуваарилах","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Group objects","target":"Объектуудыг бүлэглэх","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Ungroup","target":"Бүлгийг задлах","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Bring to front","target":"Хамгийн урд гаргах","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Send to back","target":"Хамгийн ард шилжүүлэх","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Text frame","target":"Бичвэрийн хүрээ","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Overset text","target":"Хүрээнд багтаагүй бичвэр","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Text wrap","target":"Бичвэрийг тойруулан байрлуулах","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Character styles","target":"Тэмдэгтийн хэв загвар","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Paragraph styles","target":"Догол мөрийн хэв загвар","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Kerning","target":"Үсгийн хосын зай","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Tracking","target":"Үсэг хоорондын ерөнхий зай","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Leading","target":"Бичвэрийн мөр хоорондын зай","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Bleed","target":"Тайралтын илүүц зах","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Slug area","target":"Хэвлэлийн нэмэлт мэдээллийн талбар","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Facing pages","target":"Өөд өөдөөсөө харсан хуудас","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Preflight","target":"Хэвлэлийн өмнөх шалгалт","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Package document","target":"Баримтын дагалдах файлуудыг багцлах","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
