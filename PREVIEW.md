@@ -1,40 +1,46 @@
-# RAINY LENS 0.1 · Windows x64
+# RAINY LENS 0.2 Beta · Windows 10/11 x64
 
-Туршилтын хувилбар. ZIP файлыг бүрэн задлаад rainy-lens.exe нээнэ.
-lexicon.sqlite3 файлыг программтай нэг хавтсанд байлгана.
+Туршилтын гарын үсэгтэй хувилбар. Windows нийтлэгчийг танихгүй байж болно.
+Байгууллагын хамгаалалт, сертификатын итгэмжлэлийн тохиргоог өөрчлөх шаардлагагүй.
 
-1. Эхний цонхыг OK дарж хаана.
-2. Англи хэлтэй программын File эсвэл Save товч дээр хулганаа хөдөлгөөнгүй байрлуулна.
-3. Ctrl + Alt + J дарна. Заагчийг хөдөлгөхөд орчуулга арилна.
-4. Ctrl + Alt + Q дарж гарна. Устгахдаа гарсны дараа хавтсыг устгана.
+1. Rainy-Lens-Beta-Setup.exe нээнэ. Ашиглаж байсан Lens-ээ эхлээд Ctrl + Alt + Q дарж хаана.
+2. Өгүүлбэр орчуулах бол Download EN-MN AI сонгоод таталтыг зөвшөөрнө. Эхний удаа
+   ойролцоогоор 170 MiB татна. Дараа нь офлайнаар ажиллана. Таталт тасарвал
+   Start > Rainy Lens Beta > Install or check AI хэсгээс давтан ажиллуулна.
+3. Дүрс дээрх бичвэр уншихад Windows English (US) OCR хэлний багц шаардлагатай.
+   AI ажиллахгүй бол Microsoft Visual C++ Redistributable x64 суусан эсэхийг шалгана.
+4. Англи үг дээр хулганаа тогтооно.
 
-Орчуулгуудыг хүн бүрэн хянаагүй. Нууц үг, бичвэр оруулах талбар, зураг, PDF,
-тоглоомын дүрс, өгүүлбэрийг энэ хувилбар орчуулахгүй. Интернэт, админ эрх шаардахгүй.
-Гарын үсэггүй дотоод туршилтын багц. Байгууллагын аюулгүй байдлын тохиргоог бүү өөрчил.
+Ctrl + Alt + J   Товч, цэс, заасан мөрийг орчуулах
+Ctrl + Alt + K   Зураг дээр заасан мөрийг OCR-оор уншиж орчуулах
+Ctrl + Alt + A   Заагч тогтоход автоматаар орчуулах горим асаах / унтраах
+Ctrl + Alt + Q   Гарах
 
-## Developer notes
+Автомат горим эхлэхдээ унтраалттай. Идэвхтэй цонхны заагч орчмын 1000 × 136 хүртэл
+пикселийг санах ойд уншина. Нууц мэдээлэлтэй цонхон дээр бүү ашиглаарай.
+Танигдсан нууц үг, засварлах талбарыг алгасдаг ч зурагт байгаа нууц өгөгдлийг
+найдвартай ялгахгүй. Орчуулга болон дэлгэцийн зургийг файлд бичихгүй.
+Хулганаа хөдөлгөхөд тайлбар арилна. Хөдөлгөөнгүй гүйлгэсэн үед хуучин тайлбар
+5 секунд харагдаж болно. Бүх дэлгэцийг зэрэг орчуулахгүй. Толь, AI хариуг нягтална уу.
 
-The host reads UI Automation names on demand, accepts supported controls in the foreground root window,
-and shows a temporary non-activating Win32 label. No screenshots, telemetry or input history.
-Only exact unambiguous non-contextual labels qualify. Reference and emoji require an explicit domain.
-Scrolling in place can leave a label visible until the three-second timeout. Nested popup menus,
-privileged apps and controls without UI Automation names may give no result.
+Устгахдаа Ctrl + Alt + Q дарж Windows Settings > Apps хэсгээс Rainy Lens 0.2 Beta-г сонгоно.
+Задалсан туршилтын ZIP-д install файлыг ажиллуулна. Суулгасан хавтсыг гараар зөөхгүй.
 
-Build with stable Rust, Python 3.11+ for packaging only, and the Windows MSVC build tools.
+## Build and verification
 
-    python scripts/build_pack.py --drafts
-    cargo test --locked
-    cargo build --locked --release
-    python scripts/package_preview.py target/release/rainy-lens.exe
+Rust stable and Windows x64. Build the dictionary with python scripts/build_pack.py --drafts,
+run cargo test --locked, cargo build --release --locked, then run
+python beta/stage.py target/release/rainy-lens.exe and makensis beta/setup.nsi.
+Stage uses the official embeddable CPython archive with pinned digest. The app is native Rust.
+Optional inference uses its own local Python runtime and CTranslate2 CPU worker. No system Python
+is needed. Do not distribute as a trusted commercial build without licensing and Windows QA.
+Test against Windows 10/11 at multiple DPI settings, dialogs, lock, app changes and clean uninstall.
+Use the English OCR pack. Protected surfaces, elevated windows, games and PDF viewers can fail.
 
-Omitting --drafts requires reviewed entries. To update, close Lens and replace the pack with one
-built from the trusted repository. Retain the old folder to roll back. Never load an untrusted pack.
-For terminal lookup use cargo run --locked -- dist/lexicon.sqlite3 File on Linux.
-The Python scripts and Cargo are not runtime dependencies.
+## Optional model
 
-## Release gates
-
-Before distribution, verify Windows 10/11 on real hardware at 100/150/200% DPI, including hotkey
-collisions, password fields, focus changes, scrolling, sleep/lock, multi-monitor placement and clean exit.
-Require human-reviewed terminology, dependency and license review, signed builds and verified rollback.
-OCR, automatic overlay tracking and the Argos translation worker are outside this preview.
+https://huggingface.co/Tsengel-mn/argos-mongolian
+Tsengel-mn English to Mongolian FP16, GPL-3.0 per publisher, revision in assets.json.
+https://www.gnu.org/licenses/gpl-3.0.html
+Weights and wheels download on explicit consent from Hugging Face and PyPI. Verify commercial
+deployment and training data rights separately. The beta installer does not embed model weights.
