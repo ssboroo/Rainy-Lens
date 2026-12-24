@@ -1,7 +1,7 @@
 Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
-Name "Rainy Lens 0.2 Beta"
+Name "Rainy Lens 0.3 Beta"
 OutFile "..\dist\Rainy-Lens-Beta-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\RainyLensBeta"
 RequestExecutionLevel user
@@ -32,7 +32,7 @@ Section "Rainy Lens and offline dictionary" Core
  CreateShortcut "$SMPROGRAMS\Rainy Lens Beta\Rainy Lens.lnk" "$INSTDIR\rainy-lens.exe"
  CreateShortcut "$SMPROGRAMS\Rainy Lens Beta\Install or check AI.lnk" "$INSTDIR\runtime\python.exe" '-I -u "$INSTDIR\install_ai.py"'
  CreateShortcut "$SMPROGRAMS\Rainy Lens Beta\Instructions.lnk" "$INSTDIR\START.txt"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLensBeta" "DisplayName" "Rainy Lens 0.2 Beta"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLensBeta" "DisplayName" "Rainy Lens 0.3 Beta"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLensBeta" "UninstallString" '"$INSTDIR\Uninstall.exe"'
 SectionEnd
 Section "Download EN-MN AI (GPL-3.0 model, 175 MB)" AI
