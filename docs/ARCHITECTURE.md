@@ -62,3 +62,7 @@ CI: cargo fmt --check, clippy with warnings denied, unit/integration tests, depe
 ## Decisions pending evidence
 
 Exact Rust crate versions, inference runtime, model selection, native capture fallback, language count and licensing remain open. Windows-native architecture, isolated worker and offline-first operation are proposed defaults. Do not start production feature implementation until G0 is reviewed.
+
+## Technology selection supplement
+
+See [TECHNOLOGY_SELECTION.md](TECHNOLOGY_SELECTION.md) for native dependency decisions, packaging constraints and benchmark protocol. This supplement governs backend selection before implementation.
