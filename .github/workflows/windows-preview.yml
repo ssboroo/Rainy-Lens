@@ -1,0 +1,36 @@
+name: Windows offline preview
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+    paths: ['Cargo.*', 'src/**', 'scripts/*.py', '.github/workflows/windows-preview.yml', 'PREVIEW.md']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: rustup component add rustfmt clippy
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: python -m unittest discover -s scripts -p test_pack.py
+      - run: python scripts/build_pack.py --drafts
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - run: |
+          $p = Start-Process target/release/rainy-lens.exe -ArgumentList 'dist/lexicon.sqlite3','File' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Pack lookup failed' }
+      - run: python scripts/package_preview.py target/release/rainy-lens.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rainy-lens-x64-unsigned-preview
+          path: dist/*.zip
+          if-no-files-found: error
