@@ -1,23 +1,23 @@
 Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
-Name "Rainy Lens 0.4 Beta"
+Name "Rainy Lens 0.5 Beta"
 OutFile "..\dist\Rainy-Lens-Beta-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\RainyLensBeta"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 BrandingText "RAINY STUDIO   •   business@rainy.studio   •   90220101"
-VIProductVersion "0.4.0.0"
+VIProductVersion "0.5.0.0"
 VIAddVersionKey "CompanyName" "RAINY STUDIO"
 VIAddVersionKey "ProductName" "RAINY LENS"
 VIAddVersionKey "FileDescription" "Rainy Lens Installer"
-VIAddVersionKey "FileVersion" "0.4.0"
+VIAddVersionKey "FileVersion" "0.5.0"
 VIAddVersionKey "LegalCopyright" "© 2026 RAINY STUDIO"
 !define MUI_ICON "..\dist\rainy.ico"
 !define MUI_UNICON "..\dist\rainy.ico"
 !define MUI_WELCOMEFINISHPAGE_BITMAP "..\dist\welcome.bmp"
 !define MUI_UNWELCOMEFINISHPAGE_BITMAP "..\dist\welcome.bmp"
-!define MUI_WELCOMEPAGE_TITLE "RAINY LENS  /  0.4 Beta"
+!define MUI_WELCOMEPAGE_TITLE "RAINY LENS  /  0.5 Beta"
 !define MUI_WELCOMEPAGE_TEXT "Цэс, товчийг монголоор хараарай.$\r$\n$\r$\nҮндсэн толь интернэтгүй ажиллана. Өмнөх хувилбарыг Ctrl + Alt + Q дарж хаана уу.$\r$\n$\r$\nRAINY STUDIO$\r$\nbusiness@rainy.studio$\r$\n90220101"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_COMPONENTS
@@ -51,7 +51,7 @@ Section "RAINY LENS болон офлайн толь" Core
  File "assets.json"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLensBeta" "Publisher" "RAINY STUDIO"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLensBeta" "DisplayIcon" "$INSTDIR\rainy-lens.exe"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLensBeta" "DisplayVersion" "0.4.0"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLensBeta" "DisplayVersion" "0.5.0"
  WriteUninstaller "$INSTDIR\Uninstall.exe"
  CreateDirectory "$SMPROGRAMS\Rainy Lens Beta"
  CreateShortcut "$SMPROGRAMS\Rainy Lens Beta\Rainy Lens.lnk" "$INSTDIR\rainy-lens.exe"
@@ -59,7 +59,7 @@ Section "RAINY LENS болон офлайн толь" Core
  CreateShortcut "$SMPROGRAMS\Rainy Lens Beta\Install or check AI.lnk" "$INSTDIR\runtime\python.exe" '-I -u "$INSTDIR\install_ai.py"'
  ${EndIf}
  CreateShortcut "$SMPROGRAMS\Rainy Lens Beta\Instructions.lnk" "$INSTDIR\START.txt"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLensBeta" "DisplayName" "Rainy Lens 0.4 Beta"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLensBeta" "DisplayName" "Rainy Lens 0.5 Beta"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLensBeta" "UninstallString" '"$INSTDIR\Uninstall.exe"'
 SectionEnd
 Section /o "Desktop дээр дүрс үүсгэх" Shortcut
