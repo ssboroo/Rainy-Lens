@@ -338,10 +338,10 @@ impl Panels {
       let dir=std::env::current_exe()?.parent().unwrap().to_path_buf();
       if std::process::Command::new(dir.join("runtime/python.exe")).args(["-I","-u"]).arg(dir.join("install_ai.py")).spawn().is_err(){crate::desktop::notice("AI суулгагч олдсонгүй.")}
     }
-    3=>crate::desktop::notice("Асаах товчийг дарж эхэлнэ.\nAuto • Идэвхтэй цонхны цэсийг орчуулна.\nHover • Заагч тогтоход нэг удаа орчуулна.\nRegion • Чирж хүрээ сонгоно. Баруун товчоор цуцална.\nCtrl + Alt + J / K • Орчуулах / OCR\nCtrl + Alt + A / Q • Асаах / Гарах"),
+    3=>crate::desktop::notice("Асаах товчийг дарж эхэлнэ.\nAuto • Идэвхтэй цонхны цэсийг орчуулна.\nHover • Заагч тогтоход нэг удаа орчуулна.\nRegion • Чирж хүрээ сонгоно. Баруун товчоор цуцална.\nCtrl + Alt + J / K • Орчуулах / OCR\nCtrl + Alt + O • Дарж байхдаа эхийг харна (Auto)\nCtrl + Alt + A / Q • Асаах / Гарах"),
     4=>PostQuitMessage(0),
     5=>{self.state.ai = !self.state.ai;if self.state.ai&&!std::env::current_exe()?.with_file_name("ai").join("python.exe").exists(){self.state.ai=false;crate::desktop::notice("Эхлээд AI багц суулгана уу.")}},
-    6=>self.state.ocr = !self.state.ocr,7=>self.language()?,8=>crate::desktop::notice("RAINY LENS   •   0.4 Beta\n\nRAINY STUDIO\n\nbusiness@rainy.studio\n90220101"),_=>{}
+    6=>self.state.ocr = !self.state.ocr,7=>self.language()?,8=>crate::desktop::notice("RAINY LENS   •   0.5 Beta\n\nRAINY STUDIO\n\nbusiness@rainy.studio\n90220101"),_=>{}
   }
         Ok(())
     }
