@@ -3,6 +3,8 @@
 mod ai;
 #[cfg(windows)]
 mod auto;
+#[cfg(any(windows, test))]
+mod layout;
 #[cfg(windows)]
 mod ocr;
 #[cfg(windows)]
