@@ -25,11 +25,11 @@ pub struct Panels {
     pub main: HWND,
     pub mini: HWND,
     scale: f32,
-    opt: resvg::usvg::Options<'static>,
+    pub(crate) opt: resvg::usvg::Options<'static>,
     region: Option<RECT>,
 }
 
-unsafe fn paint(hwnd: HWND, mut pix: resvg::tiny_skia::Pixmap) -> Result<()> {
+pub(crate) unsafe fn paint(hwnd: HWND, mut pix: resvg::tiny_skia::Pixmap) -> Result<()> {
     let size = SIZE {
         cx: pix.width() as i32,
         cy: pix.height() as i32,
@@ -151,6 +151,11 @@ impl Panels {
             lpfnWndProc: Some(proc),
             lpszClassName: class,
             hInstance: inst,
+            hIcon: LoadIconW(
+                inst,
+                windows::core::PCWSTR(std::ptr::dangling::<u8>() as *const u16),
+            )
+            .unwrap_or_default(),
             hCursor: LoadCursorW(None, IDC_ARROW)?,
             ..Default::default()
         };
@@ -164,11 +169,11 @@ impl Panels {
             Some((&mut r as *mut RECT).cast()),
             SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
         )?;
-        let scale = (GetDpiForSystem() as f32 / 96.)
-            .min((r.bottom - r.top) as f32 / 704.)
+        let scale = (GetDpiForSystem() as f32 / 96. * 0.76)
+            .min((r.bottom - r.top) as f32 / 560.)
             .min((r.right - r.left) as f32 / 448.);
         let x = (r.left + r.right - (436. * scale) as i32) / 2;
-        let y = (r.top + r.bottom - (688. * scale) as i32) / 2;
+        let y = (r.top + r.bottom - (542. * scale) as i32) / 2;
         let main = CreateWindowExW(
             WS_EX_LAYERED | WS_EX_APPWINDOW,
             class,
@@ -189,7 +194,7 @@ impl Panels {
             w!("Rainy Mini"),
             WS_POPUP,
             x + (22. * scale) as i32,
-            y + (622. * scale) as i32,
+            y + (476. * scale) as i32,
             1,
             1,
             None,
@@ -202,6 +207,7 @@ impl Panels {
             mini,
             state: State {
                 power: false,
+                lang: 0,
                 mode: 0,
                 ocr: true,
                 ai,
@@ -241,6 +247,51 @@ impl Panels {
             let _ = SetForegroundWindow(self.main);
         }
     }
+    pub unsafe fn collapse(&self) {
+        let _ = ShowWindow(self.main, SW_HIDE);
+    }
+    unsafe fn language(&mut self) -> Result<()> {
+        let menu = CreatePopupMenu()?;
+        for (i, (_, name, _)) in crate::terms::LANG.iter().enumerate() {
+            let t = if i == 0 {
+                format!("{name} · Толь + AI")
+            } else {
+                format!("{name} · Үндсэн цэс")
+            };
+            AppendMenuW(
+                menu,
+                if self.state.lang == i {
+                    MF_CHECKED
+                } else {
+                    MF_STRING
+                },
+                i + 1,
+                &HSTRING::from(t),
+            )?;
+        }
+        let mut pt = POINT::default();
+        GetCursorPos(&mut pt)?;
+        let owner = if IsWindowVisible(self.main).as_bool() {
+            self.main
+        } else {
+            self.mini
+        };
+        let id = TrackPopupMenu(
+            menu,
+            TPM_RETURNCMD | TPM_RIGHTBUTTON,
+            pt.x,
+            pt.y,
+            0,
+            owner,
+            None,
+        )
+        .0;
+        DestroyMenu(menu)?;
+        if id > 0 {
+            self.state.lang = id as usize - 1;
+        }
+        Ok(())
+    }
     unsafe fn menu(&mut self) -> Result<()> {
         let menu = CreatePopupMenu()?;
         for (i, t) in [
@@ -248,11 +299,24 @@ impl Panels {
             "AI багц суулгах / шалгах",
             "Тусламж",
             "Гарах",
+            "AI Translation · EN",
+            "OCR",
+            "Эх хэл",
+            "Програмын тухай",
         ]
         .iter()
         .enumerate()
         {
-            AppendMenuW(menu, MF_STRING, i + 1, &HSTRING::from(*t))?;
+            AppendMenuW(
+                menu,
+                if (i == 4 && self.state.ai) || (i == 5 && self.state.ocr) {
+                    MF_CHECKED
+                } else {
+                    MF_STRING
+                },
+                i + 1,
+                &HSTRING::from(*t),
+            )?;
         }
         let mut pt = POINT::default();
         GetCursorPos(&mut pt)?;
@@ -270,12 +334,14 @@ impl Panels {
         DestroyMenu(menu)?;
         match choice{
     1=>self.toggle(),
-    2=>{
+    2 if cfg!(target_pointer_width="32")=>crate::desktop::notice("AI багц зөвхөн Windows x64 дээр ажиллана."),2=>{
       let dir=std::env::current_exe()?.parent().unwrap().to_path_buf();
       if std::process::Command::new(dir.join("runtime/python.exe")).args(["-I","-u"]).arg(dir.join("install_ai.py")).spawn().is_err(){crate::desktop::notice("AI суулгагч олдсонгүй.")}
     }
-    3=>crate::desktop::notice("Асаах товчийг дарж эхэлнэ.\nAuto • Мөрийг давтан шалгана.\nHover • Заагч тогтоход нэг удаа орчуулна.\nRegion • Чирж хүрээ сонгоно. Баруун товчоор цуцална.\nCtrl + Alt + J / K • Орчуулах / OCR\nCtrl + Alt + A / Q • Асаах / Гарах"),
-    4=>PostQuitMessage(0),_=>{}
+    3=>crate::desktop::notice("Асаах товчийг дарж эхэлнэ.\nAuto • Идэвхтэй цонхны цэсийг орчуулна.\nHover • Заагч тогтоход нэг удаа орчуулна.\nRegion • Чирж хүрээ сонгоно. Баруун товчоор цуцална.\nCtrl + Alt + J / K • Орчуулах / OCR\nCtrl + Alt + A / Q • Асаах / Гарах"),
+    4=>PostQuitMessage(0),
+    5=>{self.state.ai = !self.state.ai;if self.state.ai&&!std::env::current_exe()?.with_file_name("ai").join("python.exe").exists(){self.state.ai=false;crate::desktop::notice("Эхлээд AI багц суулгана уу.")}},
+    6=>self.state.ocr = !self.state.ocr,7=>self.language()?,8=>crate::desktop::notice("RAINY LENS   •   0.4 Beta\n\nRAINY STUDIO\n\nbusiness@rainy.studio\n90220101"),_=>{}
   }
         Ok(())
     }
@@ -285,6 +351,7 @@ impl Panels {
         }
         if m.message == WM_RBUTTONDOWN {
             self.menu()?;
+            self.refresh()?;
             return Ok(true);
         }
         if m.message != WM_LBUTTONDOWN {
@@ -302,8 +369,11 @@ impl Panels {
                 LPARAM(0),
             );
         };
+        let was = self.state.power;
         if mini {
-            if x >= 312 {
+            if (98..245).contains(&x) {
+                self.language()?
+            } else if x >= 312 {
                 self.toggle()
             } else if (245..312).contains(&x) {
                 self.state.power = !self.state.power
@@ -314,6 +384,8 @@ impl Panels {
             self.menu()?
         } else if (x - 218).pow(2) + (y - 178).pow(2) <= 74 * 74 {
             self.state.power = !self.state.power
+        } else if (303..361).contains(&y) {
+            self.language()?
         } else if (375..424).contains(&y) && (29..407).contains(&x) {
             let mode = ((x - 29) / 126) as usize;
             if mode == 2 {
@@ -331,23 +403,11 @@ impl Panels {
             } else {
                 self.state.mode = mode;
             }
-        } else if (446..506).contains(&y) {
-            self.state.ai = !self.state.ai;
-            if self.state.ai
-                && !std::env::current_exe()?
-                    .with_file_name("ai")
-                    .join("python.exe")
-                    .exists()
-            {
-                self.state.ai = false;
-                crate::desktop::notice(
-                    "AI суулгахын тулд ⚙ цэснээс AI багц суулгах гэдгийг сонгоно уу.",
-                )
-            }
-        } else if (506..562).contains(&y) {
-            self.state.ocr = !self.state.ocr
         } else {
             drag()
+        }
+        if !was && self.state.power {
+            self.collapse();
         }
         self.refresh()?;
         Ok(true)
