@@ -1,5 +1,8 @@
+use crate::layout::{fingerprint, tile, Tiles};
 use crate::{skin::State, terms, Lens, Result};
-use resvg::{tiny_skia as sk, usvg};
+use resvg::tiny_skia as sk;
+use std::{collections::HashMap, sync::Arc};
+type Frame = Vec<(RECT, u64, Arc<sk::Pixmap>)>;
 use std::{
     path::Path,
     sync::{
@@ -24,7 +27,13 @@ unsafe extern "system" fn event(_: HWINEVENTHOOK, _: u32, h: HWND, _: i32, _: i3
         DIRTY.store(true, Ordering::Relaxed)
     }
 }
-unsafe fn scan(api: &IUIAutomation, db: &Lens, h: HWND, state: State) -> Result<Labels> {
+unsafe fn scan(
+    api: &IUIAutomation,
+    db: &Lens,
+    translations: &mut HashMap<String, Option<String>>,
+    h: HWND,
+    state: State,
+) -> Result<Labels> {
     let root = api.ElementFromHandle(h)?;
     let mut condition = api.CreatePropertyCondition(
         UIA_ControlTypePropertyId,
@@ -77,9 +86,17 @@ unsafe fn scan(api: &IUIAutomation, db: &Lens, h: HWND, state: State) -> Result<
         if key.is_empty() || key.len() > 68 {
             continue;
         }
-        let Some(t) = terms::caption(&key)
-            .map(str::to_owned)
-            .or_else(|| db.lookup(&key, None).ok().flatten())
+        if translations.len() >= 4096 {
+            translations.clear()
+        }
+        let Some(t) = translations
+            .entry(key.clone())
+            .or_insert_with(|| {
+                terms::caption(&key)
+                    .map(str::to_owned)
+                    .or_else(|| db.lookup(&key, None).ok().flatten())
+            })
+            .clone()
         else {
             continue;
         };
@@ -97,8 +114,6 @@ unsafe fn scan(api: &IUIAutomation, db: &Lens, h: HWND, state: State) -> Result<
         }
         if height > 46 * dpi / 96 {
             r.top = r.bottom - 31 * dpi / 96;
-        } else if !tab && width > (key.chars().count() as i32 * 7 + 35) * dpi / 96 {
-            r.left += 22 * dpi / 96;
         }
         let mid = (r.top + r.bottom) / 2;
         let border = (height / 2 - 1).min(10 * dpi / 96);
@@ -115,7 +130,7 @@ unsafe fn scan(api: &IUIAutomation, db: &Lens, h: HWND, state: State) -> Result<
 
 pub struct Auto {
     tx: SyncSender<(u64, isize, State)>,
-    rx: Receiver<(u64, Labels)>,
+    rx: Receiver<(u64, Frame)>,
     owner: HWND,
     area: RECT,
     window: HWND,
@@ -123,7 +138,8 @@ pub struct Auto {
     next: Option<Instant>,
     busy: bool,
     hooks: Vec<HWINEVENTHOOK>,
-    last: Labels,
+    last: Vec<u64>,
+    peek: bool,
     last_start: Instant,
 }
 impl Auto {
@@ -140,10 +156,14 @@ impl Auto {
                 None,
                 windows::Win32::System::Com::CLSCTX_INPROC_SERVER,
             ) {
+                let mut translations = HashMap::new();
+                let mut tiles = Tiles::default();
+                let opt = crate::skin::fonts();
+                let mut ribbon = None;
                 while let Ok((seq, id, state)) = requests.recv() {
                     let h = HWND(id as *mut _);
                     let mut rows = if h == GetForegroundWindow() {
-                        scan(&api, &db, h, state).unwrap_or_default()
+                        scan(&api, &db, &mut translations, h, state).unwrap_or_default()
                     } else {
                         vec![]
                     };
@@ -154,17 +174,71 @@ impl Auto {
                         "OpusApp" | "XLMAIN" | "PPTFrameClass"
                     );
                     if office && state.ocr && h == GetForegroundWindow() {
-                        if !rows.is_empty() {
-                            let _ = send.send((seq, rows.clone()));
-                        }
-                        if let Ok(mut words) =
-                            crate::ocr::ribbon(h, state.lang, GetDpiForWindow(h).max(96) as i32)
-                        {
-                            words.append(&mut rows);
-                            rows = words;
+                        if let Ok(mut words) = crate::ocr::ribbon(
+                            &mut ribbon,
+                            h,
+                            state.lang,
+                            GetDpiForWindow(h).max(96) as i32,
+                        ) {
+                            rows.append(&mut words);
                         }
                     }
-                    if send.send((seq, rows)).is_err() {
+                    let mut frame: Frame = vec![];
+                    let mut origin = POINT::default();
+                    let mut client = RECT::default();
+                    let dpi = GetDpiForWindow(h).max(96) as i32;
+                    if ClientToScreen(h, &mut origin).as_bool()
+                        && GetClientRect(h, &mut client).is_ok()
+                    {
+                        for (r, text) in rows.into_iter().take(220) {
+                            if GetForegroundWindow() != h {
+                                break;
+                            }
+                            let (x, y, w, hgt) = (
+                                r.left - origin.x,
+                                r.top - origin.y,
+                                r.right - r.left,
+                                r.bottom - r.top,
+                            );
+                            if x < 0
+                                || y < 0
+                                || x + w > client.right
+                                || y + hgt > client.bottom
+                                || w < 10
+                                || hgt < 9
+                                || w > 1600
+                                || hgt > 200
+                                || text.chars().count() > 48
+                            {
+                                continue;
+                            }
+                            if frame.iter().any(|(p, _, _)| {
+                                p.left < r.right
+                                    && r.left < p.right
+                                    && p.top < r.bottom
+                                    && r.top < p.bottom
+                            }) {
+                                continue;
+                            }
+                            let mid = POINT {
+                                x: r.left + w / 2,
+                                y: r.top + hgt / 2,
+                            };
+                            if GetAncestor(WindowFromPoint(mid), GA_ROOT) != h {
+                                continue;
+                            }
+                            let Ok(Some(data)) = crate::ocr::pixels(h, x, y, w, hgt) else {
+                                continue;
+                            };
+                            let key = fingerprint((&data, &text, w, hgt, dpi));
+                            if let Some(pic) = tiles.get(key, || {
+                                tile(&data, w as usize, hgt as usize, &text, dpi, &opt)
+                            }) {
+                                frame.push((r, fingerprint((key, r.left, r.top)), pic))
+                            }
+                        }
+                    }
+                    if send.send((seq, frame)).is_err() {
                         break;
                     }
                 }
@@ -173,7 +247,9 @@ impl Auto {
         });
         let mut hooks = vec![];
         for (lo, hi) in [
-            (EVENT_OBJECT_REORDER, EVENT_OBJECT_SELECTION),
+            (EVENT_OBJECT_REORDER, EVENT_OBJECT_REORDER),
+            (EVENT_OBJECT_SELECTION, EVENT_OBJECT_SELECTION),
+            (EVENT_OBJECT_NAMECHANGE, EVENT_OBJECT_NAMECHANGE),
             (EVENT_SYSTEM_MENUSTART, EVENT_SYSTEM_MENUPOPUPEND),
             (EVENT_SYSTEM_SCROLLINGEND, EVENT_SYSTEM_SCROLLINGEND),
         ] {
@@ -212,6 +288,7 @@ impl Auto {
             busy: false,
             hooks,
             last: vec![],
+            peek: false,
             last_start: Instant::now(),
         })
     }
@@ -222,7 +299,12 @@ impl Auto {
         self.next = None;
         self.busy = false;
     }
-    pub unsafe fn update(&mut self, panels: &crate::panel::Panels, force: bool) -> Result<()> {
+    pub unsafe fn update(
+        &mut self,
+        panels: &crate::panel::Panels,
+        force: bool,
+        peek: bool,
+    ) -> Result<()> {
         let s = panels.state;
         let h = GetForegroundWindow();
         let mut bounds = RECT::default();
@@ -241,6 +323,13 @@ impl Auto {
             }
             return Ok(());
         }
+        let mut gui = GUITHREADINFO {
+            cbSize: std::mem::size_of::<GUITHREADINFO>() as u32,
+            ..Default::default()
+        };
+        let menu = GetGUIThreadInfo(0, &mut gui).is_ok()
+            && (gui.flags.0 & (GUI_INMENUMODE.0 | GUI_POPUPMENUMODE.0 | GUI_INMOVESIZE.0)) != 0;
+        let peek = peek || menu;
         let dirty = DIRTY.swap(false, Ordering::Relaxed);
         if force || h != self.owner || bounds != self.area {
             self.clear();
@@ -253,6 +342,21 @@ impl Auto {
                     .max(self.last_start + Duration::from_millis(240)),
             );
         }
+        if peek {
+            if !self.peek {
+                let _ = ShowWindow(self.window, SW_HIDE);
+            }
+            self.peek = true;
+            return Ok(());
+        }
+        if self.peek {
+            self.peek = false;
+            if !self.last.is_empty() && self.next.is_none() {
+                let _ = ShowWindow(self.window, SW_SHOWNOACTIVATE);
+            } else {
+                self.last.clear();
+            }
+        }
         if self.busy && self.last_start.elapsed() > Duration::from_secs(3) {
             self.clear();
             self.next = Some(Instant::now());
@@ -262,13 +366,16 @@ impl Auto {
                 continue;
             }
             self.busy = false;
-            if rows == self.last {
+            let keys: Vec<_> = rows.iter().map(|x| x.1).collect();
+            if keys == self.last {
                 continue;
             }
-            if !self.render(&rows, &panels.opt)? {
+            if !self.render(&rows)? {
+                self.last.clear();
                 let _ = ShowWindow(self.window, SW_HIDE);
+                continue;
             }
-            self.last = rows;
+            self.last = keys;
         }
         if !self.busy && self.next.is_some_and(|t| t <= Instant::now()) {
             let seq = self.seq.wrapping_add(1);
@@ -281,119 +388,36 @@ impl Auto {
         }
         Ok(())
     }
-    unsafe fn render(&self, rows: &Labels, opt: &usvg::Options) -> Result<bool> {
-        let mut placed: Vec<(RECT, String)> = vec![];
-        let a = self.area;
-        let dpi = GetDpiForWindow(self.owner).max(96) as i32;
+    unsafe fn render(&self, rows: &Frame) -> Result<bool> {
         let mut boxr = RECT {
-            left: a.right,
-            right: a.left,
-            top: a.bottom,
-            bottom: a.top,
+            left: self.area.right,
+            right: self.area.left,
+            top: self.area.bottom,
+            bottom: self.area.top,
         };
-        for (r, t) in rows.iter().take(220) {
-            if r.left < a.left
-                || r.top < a.top
-                || r.right > a.right
-                || r.bottom > a.bottom
-                || r.right <= r.left
-                || r.bottom <= r.top
-                || t.chars().count() > 48
-            {
-                continue;
-            }
-            let mut rect = *r;
-            let margin = (dpi / 48).min(5);
-            rect.left -= margin;
-            rect.right += margin;
-            rect.top -= margin;
-            rect.bottom += margin;
-            if placed.iter().any(|(p, _)| {
-                p.left < rect.right - 2
-                    && rect.left < p.right - 2
-                    && p.top < rect.bottom - 2
-                    && rect.top < p.bottom - 2
-            }) {
-                continue;
-            }
-            let mid = POINT {
-                x: (rect.left + rect.right) / 2,
-                y: (rect.top + rect.bottom) / 2,
-            };
-            if GetAncestor(WindowFromPoint(mid), GA_ROOT) != self.owner {
-                continue;
-            }
-            boxr.left = boxr.left.min(rect.left);
-            boxr.top = boxr.top.min(rect.top);
-            boxr.right = boxr.right.max(rect.right);
-            boxr.bottom = boxr.bottom.max(rect.bottom);
-            placed.push((rect, t.clone()));
+        for (r, _, _) in rows {
+            boxr.left = boxr.left.min(r.left);
+            boxr.right = boxr.right.max(r.right);
+            boxr.top = boxr.top.min(r.top);
+            boxr.bottom = boxr.bottom.max(r.bottom);
         }
-        let w = boxr.right - boxr.left;
-        let h = boxr.bottom - boxr.top;
-        if placed.is_empty() || w <= 0 || h <= 0 || i64::from(w) * i64::from(h) > 10_000_000 {
+        let (w, h) = (boxr.right - boxr.left, boxr.bottom - boxr.top);
+        if rows.is_empty() || w <= 0 || h <= 0 || i64::from(w) * i64::from(h) > 10000000 {
             return Ok(false);
         }
         let Some(mut canvas) = sk::Pixmap::new(w as u32, h as u32) else {
             return Ok(false);
         };
-        let dc = GetDC(self.owner);
-        let mut origin = POINT::default();
-        let _ = ClientToScreen(self.owner, &mut origin);
-        for (r, t) in placed {
-            let col = GetPixel(dc, r.left - origin.x + 1, r.top - origin.y + 1).0;
-            let (red, green, blue) = (
-                (col & 255) as u8,
-                ((col >> 8) & 255) as u8,
-                ((col >> 16) & 255) as u8,
-            );
-            let fg = if red as u32 * 3 + green as u32 * 6 + blue as u32 > 1400 {
-                "#171a20"
-            } else {
-                "#ffffff"
-            };
-            let text = t
-                .replace('&', "&amp;")
-                .replace('<', "&lt;")
-                .replace('>', "&gt;");
-            let svg = format!(
-                r#"<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="80"><text x="2" y="50" font-family="Segoe UI, Arial" font-size="36" fill="{fg}">{text}</text></svg>"#
-            );
-            let Ok(tree) = usvg::Tree::from_str(&svg, opt) else {
-                continue;
-            };
-            let b = tree.root().abs_bounding_box();
-            if b.width() <= 0. || b.height() <= 0. {
-                continue;
-            }
-            let x = (r.left - boxr.left) as f32;
-            let y = (r.top - boxr.top) as f32;
-            let rw = (r.right - r.left) as f32;
-            let rh = (r.bottom - r.top) as f32;
-            let sy = ((rh - 2.) / b.height()).min(16. * dpi as f32 / (96. * 36.));
-            let sx = ((rw - 2.) / b.width()).min(sy);
-            if sx < sy * 0.52 {
-                continue;
-            }
-            let mut paint = sk::Paint::default();
-            paint.set_color_rgba8(red, green, blue, 255);
-            canvas.fill_rect(
-                sk::Rect::from_xywh(x, y, rw, rh).unwrap(),
-                &paint,
+        for (r, _, pic) in rows {
+            canvas.draw_pixmap(
+                r.left - boxr.left,
+                r.top - boxr.top,
+                pic.as_ref().as_ref(),
+                &sk::PixmapPaint::default(),
                 sk::Transform::identity(),
                 None,
             );
-            let transform = sk::Transform::from_row(
-                sx,
-                0.,
-                0.,
-                sy,
-                x + rw / 2. - (b.x() + b.width() / 2.) * sx,
-                y + rh / 2. - (b.y() + b.height() / 2.) * sy,
-            );
-            resvg::render(&tree, transform, &mut canvas.as_mut());
         }
-        ReleaseDC(self.owner, dc);
         if GetForegroundWindow() != self.owner {
             return Ok(false);
         }
