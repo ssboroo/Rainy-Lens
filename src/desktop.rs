@@ -130,7 +130,8 @@ unsafe fn popup(point: POINT, text: &str) -> Result<Popup> {
 pub fn run(path: PathBuf) -> Result<()> {
     let db = Lens::open(&path)?;
     let dir = path.parent().ok_or("Install directory")?.to_path_buf();
-    let (tx, rx) = sync_channel::<(u64, POINT, isize, bool)>(1);
+    let installed = dir.join("ai/python.exe").is_file();
+    let (tx, rx) = sync_channel::<(u64, POINT, isize, bool, crate::skin::State)>(1);
     let (send, receive) = sync_channel(2);
     let (ready, init) = sync_channel(1);
     std::thread::spawn(move || unsafe {
@@ -143,7 +144,7 @@ pub fn run(path: PathBuf) -> Result<()> {
         {
             let _ = ready.send(());
             let mut ai = None;
-            while let Ok((id, pt, handle, force)) = rx.recv() {
+            while let Ok((id, pt, handle, force, settings)) = rx.recv() {
                 let owner = HWND(handle as *mut _);
                 let hit = (|| -> Option<String> {
                     if GetForegroundWindow() != owner
@@ -168,6 +169,7 @@ pub fn run(path: PathBuf) -> Result<()> {
                     };
                     let text = match ui {
                         Some(t) => t,
+                        None if !settings.ocr => return None,
                         None => match crate::ocr::read(pt, owner) {
                             Ok(t) => t?,
                             Err(_) => {
@@ -179,6 +181,9 @@ pub fn run(path: PathBuf) -> Result<()> {
                         return Some(t);
                     }
                     if !text.chars().any(|c| c.is_ascii_alphabetic()) {
+                        return None;
+                    }
+                    if !settings.ai {
                         return None;
                     }
                     if !dir.join("ai/python.exe").is_file() {
@@ -210,14 +215,14 @@ pub fn run(path: PathBuf) -> Result<()> {
         for (i, key) in b"JQKA".iter().enumerate() {
             RegisterHotKey(None, i as i32 + 1, mods, *key as u32)?;
         }
-        notice("Ctrl + Alt + J   Орчуулах\nCtrl + Alt + K   Зураг дээрх мөрийг унших\nCtrl + Alt + A   Автомат горим асаах / унтраах\nCtrl + Alt + Q   Гарах\n\nХулганаа англи үг дээр тогтооно уу. Зөвхөн заагч орчмын мөрийг уншина. Автомат горим анх унтраалттай.");
+        let mut panels = crate::panel::Panels::open(installed)?;
         let mut msg = MSG::default();
         let mut generation = 0u64;
         let mut point = POINT::default();
         let mut owner = HWND::default();
         let mut area = RECT::default();
         let mut shown: Option<Popup> = None;
-        let mut auto = false;
+
         let mut pending = false;
         let mut tick = Instant::now();
         let mut due = None;
@@ -229,7 +234,8 @@ pub fn run(path: PathBuf) -> Result<()> {
                 _ => {}
             }
             let hot = msg.message == WM_HOTKEY;
-            if !(hot || msg.message == WM_TIMER && timer != 0 && msg.wParam.0 == timer) {
+            let changed = panels.input(&msg)?;
+            if !(changed || hot || msg.message == WM_TIMER && timer != 0 && msg.wParam.0 == timer) {
                 let _ = TranslateMessage(&msg);
                 DispatchMessageW(&msg);
                 continue;
@@ -238,23 +244,24 @@ pub fn run(path: PathBuf) -> Result<()> {
                 break;
             }
             if hot && msg.wParam.0 == 4 {
-                auto = !auto;
-                drop(shown.take());
-                notice(if auto {
-                    "Автомат горим асаалттай"
-                } else {
-                    "Автомат горим унтраалттай"
-                });
+                panels.state.power = !panels.state.power;
+                panels.refresh()?;
             }
+            let auto = panels.state.power;
+            let repeat = auto && panels.state.mode != 1;
             let active = GetForegroundWindow();
             let mut pos = POINT::default();
             let mut bounds = RECT::default();
-            let valid = !active.is_invalid()
+            let valid = auto
+                && active != panels.main
+                && active != panels.mini
+                && !active.is_invalid()
                 && GetCursorPos(&mut pos).is_ok()
+                && panels.allows(pos)
                 && GetWindowRect(active, &mut bounds).is_ok()
                 && !IsIconic(active).as_bool()
                 && GetAncestor(WindowFromPoint(pos), GA_ROOT) == active;
-            if hot || !valid || pos != point || active != owner || bounds != area {
+            if changed || hot || !valid || pos != point || active != owner || bounds != area {
                 generation = generation.wrapping_add(1);
                 drop(shown.take());
                 point = pos;
@@ -279,7 +286,7 @@ pub fn run(path: PathBuf) -> Result<()> {
                         )?);
                     }
                     tick = Instant::now();
-                    if auto {
+                    if repeat {
                         due = Some(tick + Duration::from_secs(6));
                     }
                 }
@@ -303,6 +310,7 @@ pub fn run(path: PathBuf) -> Result<()> {
                         point,
                         owner.0 as isize,
                         hot && msg.wParam.0 == 3,
+                        panels.state,
                     ))
                     .is_ok()
                 {
