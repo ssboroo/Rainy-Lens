@@ -1,0 +1,131 @@
+#![cfg_attr(windows, windows_subsystem = "windows")]
+use rusqlite::{Connection, OpenFlags, OptionalExtension};
+use std::{error::Error, path::Path};
+
+#[cfg(windows)]
+mod desktop;
+
+type Result<T> = std::result::Result<T, Box<dyn Error>>;
+
+struct Lens(Connection);
+
+impl Lens {
+    fn open(path: &Path) -> Result<Self> {
+        let db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+        db.execute_batch(
+            "PRAGMA trusted_schema=OFF; PRAGMA query_only=ON; PRAGMA cache_size=-4096;",
+        )?;
+        for (name, expected) in [("application_id", 1380730195), ("user_version", 1)] {
+            if db.pragma_query_value(None, name, |row| row.get::<_, i32>(0))? != expected {
+                return Err("Unsupported lexicon".into());
+            }
+        }
+        if db.query_row("PRAGMA quick_check", [], |r| r.get::<_, String>(0))? != "ok" {
+            return Err("Damaged lexicon".into());
+        }
+        db.prepare("SELECT phrase,translation,context,domain,draft FROM terms LIMIT 0")?;
+        Ok(Self(db))
+    }
+
+    fn lookup(&self, input: &str, domain: Option<&str>) -> Result<Option<String>> {
+        if input.len() > 512 || input.contains(['\n', '\r', '\0']) {
+            return Ok(None);
+        }
+        let (label, shortcut) = input.split_once('\t').unwrap_or((input, ""));
+        if shortcut.len() > 40
+            || !shortcut
+                .chars()
+                .all(|ch| ch.is_ascii_alphanumeric() || "+- ".contains(ch))
+        {
+            return Ok(None);
+        }
+        let mut phrase = label.split_whitespace().collect::<Vec<_>>().join(" ");
+        phrase.make_ascii_lowercase();
+        let mut query = self.0.prepare_cached(
+            "SELECT min(translation) FROM terms WHERE phrase=?1 AND context=''
+          AND (domain=?2 OR (?2 IS NULL AND domain NOT IN ('reference','emoji')))
+          HAVING count(DISTINCT translation)=1",
+        )?;
+        let hit: Option<String> = query
+            .query_row((&phrase, domain), |r| r.get(0))
+            .optional()?;
+        Ok(hit.map(|mut s| {
+            if !shortcut.is_empty() {
+                s.push_str("   ");
+                s.push_str(shortcut)
+            }
+            s
+        }))
+    }
+}
+
+fn run() -> Result<()> {
+    let mut args = std::env::args_os().skip(1);
+    if let Some(file) = args.next() {
+        let db = Lens::open(Path::new(&file))?;
+        let text = args
+            .next()
+            .and_then(|s| s.into_string().ok())
+            .ok_or("Expected phrase")?;
+        let domain = args.next().and_then(|s| s.into_string().ok());
+        let hit = db
+            .lookup(&text, domain.as_deref())?
+            .ok_or("No unambiguous match")?;
+        println!("{hit}");
+        return Ok(());
+    }
+    #[cfg(windows)]
+    return desktop::run(std::env::current_exe()?.with_file_name("lexicon.sqlite3"));
+    #[cfg(not(windows))]
+    Err("Usage: rainy-lens PACK PHRASE [DOMAIN]".into())
+}
+
+fn main() {
+    if let Err(e) = run() {
+        #[cfg(windows)]
+        if std::env::args_os().len() == 1 {
+            desktop::notice(&format!("Алдаа • {e}"));
+        }
+        eprintln!("{e}");
+        std::process::exit(1)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn lookup_rules() -> Result<()> {
+        let c = Connection::open_in_memory()?;
+        c.execute_batch("CREATE TABLE terms(phrase,domain,context,translation);
+          INSERT INTO terms VALUES ('save as','general','','Хадгалах'),('apple','reference','','Алим'),('run','a','','Эхлэх'),('run','b','','Ажиллуулах'),('foo','a','bar','х');")?;
+        let lens = Lens(c);
+        assert_eq!(
+            lens.lookup("SAVE  AS\tCtrl+S", None)?.as_deref(),
+            Some("Хадгалах   Ctrl+S")
+        );
+        for label in [
+            "run",
+            "apple",
+            "foo",
+            "save as file",
+            "Save As\n",
+            "Save As\t<script>",
+        ] {
+            assert_eq!(lens.lookup(label, None)?, None);
+        }
+        assert_eq!(
+            lens.lookup("run", Some("b"))?.as_deref(),
+            Some("Ажиллуулах")
+        );
+        assert_eq!(
+            lens.lookup("apple", Some("reference"))?.as_deref(),
+            Some("Алим")
+        );
+        Ok(())
+    }
+    #[test]
+    fn reject_wrong_schema() {
+        assert!(Lens::open(Path::new(":memory:")).is_err())
+    }
+}
