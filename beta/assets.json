@@ -1,0 +1,37 @@
+[
+  {
+    "url": "https://www.python.org/ftp/python/3.11.9/python-3.11.9-embed-amd64.zip",
+    "sha256": "009d6bf7e3b2ddca3d784fa09f90fe54336d5b60f0e0f305c37f400bf83cfd3b",
+    "name": "py.zip"
+  },
+  {
+    "url": "https://files.pythonhosted.org/packages/ed/23/8da0bbe2ab9dcdd11f4f4557ccaf95c10b9811b13ecced089d43ce59c3c8/PyYAML-6.0.2-cp311-cp311-win_amd64.whl",
+    "sha256": "e10ce637b18caea04431ce14fabcf5c64a1c61ec9c56b071a4b7ca131ca52d44",
+    "name": "PyYAML-6.0.2-cp311-cp311-win_amd64.whl"
+  },
+  {
+    "url": "https://files.pythonhosted.org/packages/e1/85/284c30508fc3627c6adc855207fc970cb41c894acbbb3e6351f4874ac7c2/ctranslate2-4.6.0-cp311-cp311-win_amd64.whl",
+    "sha256": "865649cebae240fe8c5b3e868354ea6c611d2ec17f335848caf890fca6c62d71",
+    "name": "ctranslate2-4.6.0-cp311-cp311-win_amd64.whl"
+  },
+  {
+    "url": "https://files.pythonhosted.org/packages/3f/6b/5610004206cf7f8e7ad91c5a85a8c71b2f2f8051a0c0c4d5916b76d6cbb2/numpy-1.26.4-cp311-cp311-win_amd64.whl",
+    "sha256": "cd25bcecc4974d09257ffcd1f098ee778f7834c3ad767fe5db785be9a4aa9cb2",
+    "name": "numpy-1.26.4-cp311-cp311-win_amd64.whl"
+  },
+  {
+    "url": "https://files.pythonhosted.org/packages/32/b8/f709977f5fda195ae1ea24f24e7c581163b6f142b1005bc3d0bbfe4d7082/sentencepiece-0.2.1-cp311-cp311-win_amd64.whl",
+    "sha256": "82d9ead6591015f009cb1be1cb1c015d5e6f04046dbb8c9588b931e869a29728",
+    "name": "sentencepiece-0.2.1-cp311-cp311-win_amd64.whl"
+  },
+  {
+    "url": "https://files.pythonhosted.org/packages/90/99/158ad0609729111163fc1f674a5a42f2605371a4cf036d0441070e2f7455/setuptools-78.1.1-py3-none-any.whl",
+    "sha256": "c3a9c4211ff4c309edb8b8c4f1cbfa7ae324c4ba9f91ff254e3d305b9fd54561",
+    "name": "setuptools-78.1.1-py3-none-any.whl"
+  },
+  {
+    "url": "https://huggingface.co/Tsengel-mn/argos-mongolian/resolve/80bd42ce2e1fda96396a061eee6e59f59e1bd21d/en-mn-fp16.argosmodel",
+    "sha256": "cca076db2f9b18a9500bb62ad3d239c513230c6bd95f5442200f0bbea10b65e2",
+    "name": "ai.zip"
+  }
+]
