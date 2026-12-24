@@ -1,0 +1,100 @@
+{"source":"Bold","target":"Тод","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Italic","target":"Налуу","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Underline","target":"Доогуур зураас","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Strikethrough","target":"Дундуур зураас","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Font","target":"Үсгийн хэв","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Font size","target":"Үсгийн хэмжээ","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Font color","target":"Үсгийн өнгө","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Highlight","target":"Тодруулга","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Align left","target":"Зүүн тийш зэрэгцүүлэх","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Align right","target":"Баруун тийш зэрэгцүүлэх","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Center alignment","target":"Голд зэрэгцүүлэх","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Justify","target":"Хоёр талд тэгшлэх","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Line spacing","target":"Мөр хоорондын зай","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Paragraph spacing","target":"Догол мөр хоорондын зай","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Indent","target":"Догол","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Increase indent","target":"Догол нэмэх","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Decrease indent","target":"Догол багасгах","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Bullets","target":"Тэмдэгт жагсаалт","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Numbering","target":"Дугаарлалт","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Multilevel list","target":"Олон түвшний жагсаалт","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Header","target":"Хуудасны толгой","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Footer","target":"Хуудасны хөл","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Page number","target":"Хуудасны дугаар","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Page break","target":"Хуудас таслах","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Section break","target":"Хэсэг таслах","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Margins","target":"Хуудасны захын зай","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Paper size","target":"Цаасны хэмжээ","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Watermark","target":"Усан тэмдэг","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Table of contents","target":"Гарчгийн жагсаалт","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Footnote","target":"Хуудасны зүүлт","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Endnote","target":"Төгсгөлийн зүүлт","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Citation","target":"Эшлэл","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Bibliography","target":"Ном зүй","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Caption","target":"Тайлбар бичвэр","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Cross-reference","target":"Хөндлөн эшлэл","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Bookmark","target":"Хавчуурга","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Hyperlink","target":"Холбоос","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Find and replace","target":"Хайж солих","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Word count","target":"Үгийн тоо","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Thesaurus","target":"Ойролцоо утгатай үгийн сан","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"AutoCorrect","target":"Автомат засвар","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Mail merge","target":"Захидал нэгтгэх","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Envelope","target":"Дугтуй","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Labels","target":"Шошго","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Protect document","target":"Баримт хамгаалах","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Restrict editing","target":"Засварлах эрхийг хязгаарлах","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Read only","target":"Зөвхөн унших","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Comments","target":"Сэтгэгдэл","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Accept change","target":"Өөрчлөлтийг зөвшөөрөх","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Reject change","target":"Өөрчлөлтийг татгалзах","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Freeze panes","target":"Хэсгийг хөдөлгөөнгүй болгох","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Wrap text","target":"Бичвэрийг мөр шилжүүлэх","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Conditional formatting","target":"Нөхцөлт формат","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Data validation","target":"Өгөгдөл баталгаажуулах","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Sort ascending","target":"Өсөхөөр эрэмбэлэх","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Sort descending","target":"Буурахаар эрэмбэлэх","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Filter","target":"Шүүлтүүр","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Remove duplicates","target":"Давхардлыг арилгах","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Text to columns","target":"Бичвэрийг баганад хуваах","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Flash fill","target":"Автомат загвараар бөглөх","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"AutoSum","target":"Автомат нийлбэр","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Named range","target":"Нэрлэсэн муж","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Cell reference","target":"Нүдний лавлагаа","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Absolute reference","target":"Үнэмлэхүй лавлагаа","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Relative reference","target":"Харьцангуй лавлагаа","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Formula bar","target":"Томьёоны мөр","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Name box","target":"Нэрийн талбар","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Sheet tab","target":"Хуудасны таб","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Insert cells","target":"Нүд оруулах","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Delete cells","target":"Нүд устгах","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Hide rows","target":"Мөр нуух","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Unhide rows","target":"Мөр ил гаргах","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Hide columns","target":"Багана нуух","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Unhide columns","target":"Багана ил гаргах","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Row height","target":"Мөрийн өндөр","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Column width","target":"Баганын өргөн","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Print area","target":"Хэвлэх муж","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Print preview","target":"Хэвлэхийн өмнөх харагдац","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Chart title","target":"Диаграммын гарчиг","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Data series","target":"Өгөгдлийн цуваа","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Legend","target":"Таних тэмдгийн тайлбар","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Axis title","target":"Тэнхлэгийн гарчиг","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Gridlines","target":"Торны шугам","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Scatter plot","target":"Цэгэн диаграмм","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Pie chart","target":"Дугуй диаграмм","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Bar chart","target":"Хэвтээ баганан диаграмм","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Line chart","target":"Шугаман диаграмм","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Slide master","target":"Слайдын үндсэн загвар","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Slide layout","target":"Слайдын зохион байгуулалт","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Slide show","target":"Слайд үзүүлэх","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Presenter view","target":"Илтгэгчийн харагдац","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Speaker notes","target":"Илтгэгчийн тэмдэглэл","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Transition","target":"Шилжилт","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Animation pane","target":"Хөдөлгөөнт дүрслэлийн самбар","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Rehearse timings","target":"Үзүүлэх хугацааг давтах","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Record narration","target":"Хүүрнэл бичих","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Duplicate slide","target":"Слайд хувилах","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Hide slide","target":"Слайд нуух","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Slide sorter","target":"Слайд эрэмбэлэгч","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Handout master","target":"Тараах материалын үндсэн загвар","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
