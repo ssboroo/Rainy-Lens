@@ -1,0 +1,93 @@
+{"source":"File","target":"Файл","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Edit","target":"Засах","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"View","target":"Харах","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Open","target":"Нээх","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Save","target":"Хадгалах","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Save As","target":"Өөр нэрээр хадгалах","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Close","target":"Хаах","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Exit","target":"Гарах","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"New","target":"Шинэ","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Print","target":"Хэвлэх","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Copy","target":"Хуулах","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Paste","target":"Буулгах","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Cut","target":"Хайчлах","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Undo","target":"Буцаах","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Redo","target":"Дахин хийх","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Delete","target":"Устгах","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Cancel","target":"Цуцлах","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Apply","target":"Хэрэгжүүлэх","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Settings","target":"Тохиргоо","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Search","target":"Хайх","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Help","target":"Тусламж","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Select All","target":"Бүгдийг сонгох","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Refresh","target":"Шинэчлэх","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Rename","target":"Нэр солих","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Properties","target":"Шинж чанар","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Export","target":"Экспортлох","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Import","target":"Импортлох","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Next","target":"Дараах","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Back","target":"Буцах","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Finish","target":"Дуусгах","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Retry","target":"Дахин оролдох","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Browse","target":"Сонгож хайх","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Preferences","target":"Тохиргоо","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Enable","target":"Идэвхжүүлэх","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Disable","target":"Идэвхгүй болгох","domain":"general","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Worksheet","target":"Ажлын хуудас","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Workbook","target":"Ажлын дэвтэр","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Cell","target":"Нүд","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Row","target":"Мөр","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Column","target":"Багана","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Formula","target":"Томьёо","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Merge Cells","target":"Нүд нэгтгэх","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Page Setup","target":"Хуудасны тохиргоо","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Pivot Table","target":"Нэгдсэн хүснэгт","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Slide","target":"Слайд","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Track Changes","target":"Өөрчлөлт хянах","domain":"office","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Layer","target":"Давхарга","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Opacity","target":"Тунгалаг бус байдал","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Brush","target":"Бийр","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Crop","target":"Тайрах","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Mask","target":"Маск","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Gradient","target":"Өнгөний шилжилт","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Canvas","target":"Зургийн талбар","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Blend Mode","target":"Холих горим","domain":"design","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Dimension","target":"Хэмжээс","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Polyline","target":"Нийлмэл шугам","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Extrude","target":"Сунгаж биет үүсгэх","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Chamfer","target":"Ирмэг налуулах","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Fillet","target":"Ирмэг дугуйруулах","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Offset","target":"Зэрэгцээ шилжүүлэлт","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Hatch","target":"Штрихлэл","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Viewport","target":"Харагдацын цонх","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Render","target":"Дүрслэн боловсруулах","domain":"three_d","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Mesh","target":"Торон загвар","domain":"three_d","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Vertex","target":"Орой","domain":"three_d","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Edge","target":"Ирмэг","domain":"three_d","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Face","target":"Талс","domain":"three_d","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Material","target":"Материал","domain":"three_d","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Texture","target":"Гадаргын бүтэц","domain":"three_d","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Keyframe","target":"Түлхүүр кадр","domain":"three_d","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Timeline","target":"Хугацааны шугам","domain":"three_d","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Build","target":"Угсрах","domain":"developer","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Debug","target":"Алдаа оношлох","domain":"developer","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Breakpoint","target":"Зогсоох цэг","domain":"developer","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Commit","target":"Өөрчлөлт бүртгэх","domain":"developer","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Branch","target":"Салаа","domain":"developer","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Repository","target":"Кодын сан","domain":"developer","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Terminal","target":"Терминал","domain":"developer","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Run","target":"Ажиллуулах","domain":"developer","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Firewall","target":"Галт хана","domain":"security","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Encryption","target":"Шифрлэлт","domain":"security","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Backup","target":"Нөөцлөлт","domain":"security","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Restore","target":"Сэргээх","domain":"security","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Quarantine","target":"Тусгаарлах","domain":"security","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Authentication","target":"Танин баталгаажуулах","domain":"security","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Permissions","target":"Хандалтын эрх","domain":"security","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Access denied","target":"Хандалт хориглогдсон","domain":"errors","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"File not found","target":"Файл олдсонгүй","domain":"errors","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Connection timed out","target":"Холболтын хугацаа хэтэрсэн","domain":"errors","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Out of memory","target":"Санах ой хүрэлцэхгүй байна","domain":"errors","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Invalid input","target":"Оруулсан утга буруу байна","domain":"errors","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Are you sure?","target":"Та итгэлтэй байна уу?","domain":"errors","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Changes saved","target":"Өөрчлөлтийг хадгаллаа","domain":"errors","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
