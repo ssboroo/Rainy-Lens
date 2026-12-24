@@ -1,0 +1,50 @@
+{"source":"Audio track","target":"Дууны зам","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Video track","target":"Дүрсний зам","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Frame rate","target":"Кадрын давтамж","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Bitrate","target":"Битийн хурд","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Sample rate","target":"Дээжлэлтийн давтамж","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Audio channels","target":"Дууны сувгууд","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Mono","target":"Нэг сувгийн дуу","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Stereo","target":"Хоёр сувгийн дуу","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Mute","target":"Дуу хаах","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Solo","target":"Дангаар сонсох","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Gain","target":"Дохионы өсгөлт","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Fade in","target":"Аажмаар нэмэгдэх","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Fade out","target":"Аажмаар буурах","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Crossfade","target":"Давхцуулан шилжүүлэх","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Equalizer","target":"Давтамжийн тохируулагч","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Compressor","target":"Динамик хүрээ шахагч","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Limiter","target":"Түвшин хязгаарлагч","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Reverb","target":"Цуурай","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Delay","target":"Саатал","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Noise gate","target":"Шуугиан таслагч","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Normalize audio","target":"Дууны түвшин жигдлэх","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Peak level","target":"Оргил түвшин","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Waveform","target":"Долгионы хэлбэр","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Spectrogram","target":"Спектрийн зураглал","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Playhead","target":"Тоглуулах байрлалын заагч","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"In point","target":"Эхлэх цэг","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Out point","target":"Дуусах цэг","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Ripple edit","target":"Зайг автоматаар нөхөх засвар","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Razor tool","target":"Таслах хэрэгсэл","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Speed ramp","target":"Хурдны аажим өөрчлөлт","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Slow motion","target":"Удаашруулсан хөдөлгөөн","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Time remapping","target":"Хугацааг дахин тохируулах","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Color grading","target":"Өнгөний боловсруулалт","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Chroma key","target":"Өнгөөр дэвсгэр салгах","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Green screen","target":"Ногоон дэвсгэр","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Motion tracking","target":"Хөдөлгөөн мөрдөх","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Stabilization","target":"Тогтворжуулалт","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Subtitles","target":"Хадмал бичвэр","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Closed captions","target":"Сонсголын хүртээмжийн хадмал","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Audio sync","target":"Дуу тааруулах","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Proxy media","target":"Хөнгөн орлуулах медиа","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Render queue","target":"Дүрслэн боловсруулах дараалал","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Export preset","target":"Экспортын бэлэн тохиргоо","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Codec","target":"Кодлогч тайлагч","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Container format","target":"Контейнер формат","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Aspect ratio","target":"Талуудын харьцаа","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Letterbox","target":"Дээр доор хар зурвас","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Interlaced","target":"Мөр алгассан дүрс","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Progressive scan","target":"Дараалсан мөрийн дүрс","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Keyframe interpolation","target":"Түлхүүр кадр хоорондын тооцоолол","domain":"audio_video","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
