@@ -1,0 +1,100 @@
+{"source":"Line","target":"Шугам","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Circle","target":"Тойрог","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Arc","target":"Нум","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Ellipse","target":"Эллипс","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Rectangle","target":"Тэгш өнцөгт","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Polygon","target":"Олон өнцөгт","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Spline","target":"Сплайн муруй","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Trim","target":"Тайрах","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Extend","target":"Сунгах","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Mirror","target":"Толин тусгах","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Array","target":"Массив","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Polar array","target":"Туйлын массив","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Rectangular array","target":"Тэгш өнцөгт массив","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Move","target":"Зөөх","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Rotate","target":"Эргүүлэх","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Stretch","target":"Сунган өөрчлөх","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Explode","target":"Бүрэлдэхүүнд задлах","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Join","target":"Залгах","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Break","target":"Таслах","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Lengthen","target":"Урт өөрчлөх","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Object snap","target":"Объектод барих","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Endpoint","target":"Төгсгөлийн цэг","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Midpoint","target":"Дундаж цэг","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Intersection","target":"Огтлолцол","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Perpendicular","target":"Перпендикуляр","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Tangent","target":"Шүргэгч","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Parallel","target":"Зэрэгцээ","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Ortho mode","target":"Тэгш өнцгийн горим","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Polar tracking","target":"Туйлын чиглэл хянах","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Dynamic input","target":"Динамик оролт","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Command line","target":"Командын мөр","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Model space","target":"Загварын орон зай","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Paper space","target":"Цаасны орон зай","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Drawing units","target":"Зургийн нэгж","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Drawing limits","target":"Зургийн хязгаар","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Layer properties","target":"Давхаргын шинж чанар","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Lineweight","target":"Шугамын зузаан","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Linetype","target":"Шугамын төрөл","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Dimension style","target":"Хэмжээсийн хэв","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Linear dimension","target":"Шугаман хэмжээс","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Angular dimension","target":"Өнцгийн хэмжээс","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Radius dimension","target":"Радиусын хэмжээс","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Diameter dimension","target":"Диаметрийн хэмжээс","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Leader","target":"Заагч шугам","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Block definition","target":"Блокийн тодорхойлолт","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Insert block","target":"Блок оруулах","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"External reference","target":"Гадаад лавлагаа","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Purge","target":"Ашиглаагүй элементийг цэвэрлэх","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Audit drawing","target":"Зургийн алдааг шалгах","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Plot style","target":"Хэвлэлийн хэв","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Plot scale","target":"Хэвлэлийн масштаб","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Coordinate system","target":"Координатын систем","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Origin","target":"Координатын эх","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Section view","target":"Огтлолын харагдац","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Detail view","target":"Дэлгэрэнгүй харагдац","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Isometric view","target":"Изометр харагдац","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Top view","target":"Дээрээс харах","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Front view","target":"Урдаас харах","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Side view","target":"Хажуугаас харах","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Solid body","target":"Цул биет","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Surface body","target":"Гадаргуу биет","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Revolve","target":"Эргүүлж биет үүсгэх","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Sweep","target":"Зам дагуулж биет үүсгэх","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Loft","target":"Огтлолуудаар биет үүсгэх","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Shell","target":"Хөндий бүрхүүл үүсгэх","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Draft angle","target":"Налуугийн өнцөг","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Boolean union","target":"Биетүүдийг нэгтгэх","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Boolean subtract","target":"Биет хасах","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Boolean intersect","target":"Биетийн огтлолцол","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Sketch","target":"Ноорог","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Sketch plane","target":"Ноорог зурах хавтгай","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Constraint","target":"Хязгаарлалт","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Coincident","target":"Давхцах","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Concentric","target":"Нэг төвтэй","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Equal length","target":"Ижил урт","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Fixed constraint","target":"Хөдөлгөөнгүй хязгаарлалт","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Assembly","target":"Угсралт","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Component","target":"Бүрэлдэхүүн хэсэг","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Mate","target":"Угсралтын холбоос","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Bill of materials","target":"Материалын жагсаалт","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Mass properties","target":"Массын шинж чанар","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Center of mass","target":"Массын төв","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Moment of inertia","target":"Инерцийн момент","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Stress analysis","target":"Хүчдэлийн шинжилгээ","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Mesh size","target":"Торны хэмжээ","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Boundary condition","target":"Хилийн нөхцөл","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Load case","target":"Ачааллын тохиолдол","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Displacement","target":"Шилжилт","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Safety factor","target":"Аюулгүйн коэффициент","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Contour line","target":"Хаялбар шугам","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Elevation","target":"Өндрийн тэмдэгт","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Alignment","target":"Тэнхлэгийн шугам","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Profile view","target":"Дагуу огтлолын харагдац","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Corridor","target":"Замын коридор","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Cross section","target":"Хөндлөн огтлол","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Grading","target":"Газрын түвшин төлөвлөлт","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Earthwork","target":"Газар шорооны ажил","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Cut volume","target":"Ухалтын эзлэхүүн","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Fill volume","target":"Дүүргэлтийн эзлэхүүн","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
+{"source":"Survey point","target":"Геодезийн цэг","domain":"cad","source_lang":"en","target_lang":"mn","status":"draft","provenance":"original editorial seed"}
