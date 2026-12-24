@@ -4,7 +4,7 @@
 
 Rainy Lens is an experimental lightweight, native, offline-first universal screen and application-interface translator, built around a Rust engine. Mongolian is the first-class target language; multilingual input and output are long-term goals.
 
-**Windows x64 0.2 beta** · [Setup and testing](PREVIEW.md). Ctrl + Alt + J translates a control or line under the pointer. Ctrl + Alt + K requests English OCR. Ctrl + Alt + A toggles automatic pointer translation. Ctrl + Alt + Q exits. The optional FP16 model downloads separately and runs locally using a private Python worker. Windows desktop validation, trusted publisher signing and human review are pending. The remaining requirements describe the intended product.
+**Windows x64 0.3 beta** · [Setup and testing](PREVIEW.md). Start with the power button. Choose Auto for repeated lookup, Hover for one lookup per pointer stop, or Region to drag a pointer boundary. The mini panel gear restores the main window. Ctrl + Alt + J translates a control or line under the pointer. Ctrl + Alt + K requests English OCR. Ctrl + Alt + A toggles automatic pointer translation. Ctrl + Alt + Q exits. The optional FP16 model downloads separately and runs locally using a private Python worker. Windows desktop validation, trusted publisher signing and human review are pending. The remaining requirements describe the intended product.
 
 ## Product requirements
 
