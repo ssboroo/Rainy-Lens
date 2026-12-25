@@ -101,6 +101,72 @@ pub unsafe fn pixels(
     let _ = DeleteObject(bitmap);
     Ok(pixels)
 }
+
+pub struct Capture {
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+    pub pixels: Vec<u8>,
+}
+
+/// One composited snapshot of the target window. PrintWindow keeps the overlay
+/// from contaminating samples; BitBlt is the fallback for classic GDI surfaces.
+pub unsafe fn capture_window(owner: HWND) -> Result<Option<Capture>> {
+    let mut wr = RECT::default();
+    GetWindowRect(owner, &mut wr)?;
+    let width = wr.right - wr.left;
+    let height = wr.bottom - wr.top;
+    if width < 10
+        || height < 10
+        || i64::from(width) * i64::from(height) > 10000000
+        || GetForegroundWindow() != owner
+    {
+        return Ok(None);
+    }
+    let mut info = BITMAPINFO::default();
+    info.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+    info.bmiHeader.biWidth = width;
+    info.bmiHeader.biHeight = -height;
+    info.bmiHeader.biPlanes = 1;
+    info.bmiHeader.biBitCount = 32;
+    let mut ptr = std::ptr::null_mut();
+    let bitmap = CreateDIBSection(None, &info, DIB_RGB_COLORS, &mut ptr, None, 0)?;
+    let window_dc = GetWindowDC(owner);
+    if window_dc.is_invalid() {
+        let _ = DeleteObject(bitmap);
+        return Ok(None);
+    }
+    let mem = CreateCompatibleDC(window_dc);
+    let old = SelectObject(mem, bitmap);
+    let printed = windows::Win32::Storage::Xps::PrintWindow(
+        owner,
+        mem,
+        windows::Win32::Storage::Xps::PRINT_WINDOW_FLAGS(2),
+    );
+    let copied = if printed.as_bool() {
+        true
+    } else {
+        BitBlt(mem, 0, 0, width, height, window_dc, 0, 0, SRCCOPY).is_ok()
+    };
+    let _ = GdiFlush();
+    let _ = SelectObject(mem, old);
+    let _ = DeleteDC(mem);
+    ReleaseDC(owner, window_dc);
+    let pixels = if copied && !ptr.is_null() && !old.is_invalid() {
+        Some(std::slice::from_raw_parts(ptr.cast::<u8>(), (width * height * 4) as usize).to_vec())
+    } else {
+        None
+    };
+    let _ = DeleteObject(bitmap);
+    Ok(pixels.map(|pixels| Capture {
+        x: wr.left,
+        y: wr.top,
+        width,
+        height,
+        pixels,
+    }))
+}
 fn decode(
     mut bytes: Vec<u8>,
     width: i32,
@@ -199,10 +265,11 @@ pub unsafe fn ribbon(
                 rect.right = b.right;
                 rect.top = rect.top.min(b.top);
                 rect.bottom = rect.bottom.max(b.bottom);
-                if let Some(v) =
-                    crate::terms::resolve(&text, lang_id).and_then(|s| crate::terms::caption(&s))
+                if crate::terms::resolve(&text, lang_id)
+                    .is_some_and(|s| crate::terms::caption(&s).is_some() || s.len() <= 48)
+                    && !crate::terms::user_content(&text)
                 {
-                    best = Some((rect, v.to_string()));
+                    best = Some((rect, text.clone()));
                     step = n + 1;
                 }
             }

@@ -177,5 +177,19 @@ mod tests {
             lens.lookup("&Save As...", None).unwrap().as_deref(),
             Some("Өөр нэрээр хадгалах")
         );
+        assert_eq!(
+            lens.lookup("Blank document", None).unwrap().as_deref(),
+            Some("Хоосон баримт")
+        );
+        assert_eq!(
+            lens.lookup("Recent", None).unwrap().as_deref(),
+            Some("Сүүлийн")
+        );
+        assert_eq!(
+            lens.lookup("Pinned", None).unwrap().as_deref(),
+            Some("Бэхэлсэн")
+        );
+        assert_eq!(crate::terms::caption("more"), Some("Бусад"));
+        assert_eq!(crate::terms::caption("name"), Some("Нэр"));
     }
 }
