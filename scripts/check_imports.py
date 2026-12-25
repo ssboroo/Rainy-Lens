@@ -30,6 +30,7 @@ SYSTEM_DLLS = {
     "user32.dll",
     "uxtheme.dll",
     "version.dll",
+    "winhttp.dll",
     "winmm.dll",
     "ws2_32.dll",
 }

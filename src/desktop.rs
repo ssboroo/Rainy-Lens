@@ -362,7 +362,8 @@ pub fn run(path: PathBuf) -> Result<()> {
             return Ok(());
         };
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-        let mut panels = crate::panel::Panels::open(saved, dir.clone())?;
+        let license = crate::license::Service::start();
+        let mut panels = crate::panel::Panels::open(saved, dir.clone(), license)?;
         crate::settings::log(&dir, "panel opened");
         if init.recv_timeout(Duration::from_secs(8)).is_err() {
             crate::settings::log(&dir, "UI Automation did not start");
@@ -388,6 +389,7 @@ pub fn run(path: PathBuf) -> Result<()> {
             crate::settings::log(&dir, &format!("tray: {e}"));
         }
         let mut overlay = crate::auto::Auto::new(&path)?;
+        let license_timer = SetTimer(None, 0, 1000, None);
         let mut msg = MSG::default();
         let mut generation = 0u64;
         let mut point = POINT::default();
@@ -422,7 +424,15 @@ pub fn run(path: PathBuf) -> Result<()> {
                 panels.last_app = active;
                 panels.store.reload();
             }
-            if !(changed || hot || msg.message == WM_TIMER && timer != 0 && msg.wParam.0 == timer) {
+            if let Some(text) = panels.license.take_notice() {
+                notice(&text);
+            }
+            if !(changed
+                || hot
+                || msg.message == WM_TIMER
+                    && (timer != 0 && msg.wParam.0 == timer
+                        || license_timer != 0 && msg.wParam.0 == license_timer))
+            {
                 let _ = TranslateMessage(&msg);
                 DispatchMessageW(&msg);
                 continue;
@@ -430,9 +440,19 @@ pub fn run(path: PathBuf) -> Result<()> {
             if hot && msg.wParam.0 == 2 {
                 break;
             }
+            if !panels.license.allowed() && panels.state.power {
+                panels.state.power = false;
+                overlay.update(&panels, true, true)?;
+                drop(shown.take());
+                panels.refresh()?;
+            }
             if hot && msg.wParam.0 == 4 {
                 panels.state.power = !panels.state.power;
-                if panels.state.power {
+                if panels.state.power && !panels.license.allowed() {
+                    panels.state.power = false;
+                    notice("Орчуулгыг ашиглахын тулд лицензээ шалгах эсвэл идэвхжүүлнэ үү.");
+                    crate::license::show_dialog(panels.main, &panels.license);
+                } else if panels.state.power {
                     panels.collapse();
                 }
                 panels.refresh()?;
@@ -449,7 +469,7 @@ pub fn run(path: PathBuf) -> Result<()> {
                 DispatchMessageW(&msg);
                 continue;
             }
-            let auto = panels.state.power;
+            let auto = panels.state.power && panels.license.allowed();
             let original = hot && msg.wParam.0 == 5;
             if original && !(auto && panels.state.mode == 0) {
                 continue;
@@ -560,6 +580,9 @@ pub fn run(path: PathBuf) -> Result<()> {
         }
         if timer != 0 {
             let _ = KillTimer(None, timer);
+        }
+        if license_timer != 0 {
+            let _ = KillTimer(None, license_timer);
         }
         if original_key {
             let _ = UnregisterHotKey(None, 5);

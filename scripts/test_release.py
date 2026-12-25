@@ -45,7 +45,7 @@ class ProductionRelease(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
         self.assertIn("tags: ['v*']", workflow)
         self.assertIn("workflow_dispatch:", workflow)
-        self.assertIn("default: v1.1.0", workflow)
+        self.assertIn("default: v1.2.0", workflow)
         self.assertIn("contents: write", workflow)
         self.assertIn("windows-2022", workflow)
         self.assertIn("dist/SHA256SUMS.txt", workflow)
@@ -54,14 +54,18 @@ class ProductionRelease(unittest.TestCase):
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         release = (ROOT / "docs/RELEASE.md").read_text(encoding="utf-8")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("v1.1.0", changelog)
-        self.assertIn("[1.1.0]", changelog)
+        self.assertIn("v1.2.0", changelog)
+        self.assertIn("[1.2.0]", changelog)
         self.assertIn("workflow_dispatch", release)
         self.assertIn("SHA256SUMS.txt", release)
-        self.assertIn("Windows 1.1.0 production", readme)
-        self.assertIn("v1.1.0", release)
+        self.assertIn("Windows 1.2.0 production", readme)
+        self.assertIn("v1.2.0", release)
+        self.assertIn("3-day free trial", readme)
+        self.assertIn("RAINY-XXXX-XXXX-XXXX", readme)
+        self.assertIn("14 days", readme)
+        self.assertIn("hashed machine fingerprint", readme)
         coverage = (ROOT / "docs/COVERAGE.md").read_text(encoding="utf-8")
-        self.assertIn("1.1.0", coverage)
+        self.assertIn("1.2.0", coverage)
         for category in [
             "Office and documents",
             "Web browsers",
@@ -82,9 +86,9 @@ class ProductionRelease(unittest.TestCase):
         cargo = (ROOT / "Cargo.toml").read_text(encoding="utf-8")
         nsi = (ROOT / "beta/setup.nsi").read_text(encoding="utf-8")
         preview = (ROOT / "PREVIEW.md").read_text(encoding="utf-8")
-        self.assertIn('version = "1.1.0"', cargo)
-        self.assertIn('Name "Rainy Lens 1.1.0"', nsi)
-        self.assertIn("RAINY LENS 1.1.0", preview)
+        self.assertIn('version = "1.2.0"', cargo)
+        self.assertIn('Name "Rainy Lens 1.2.0"', nsi)
+        self.assertIn("RAINY LENS 1.2.0", preview)
 
 
 class LicenseFiles(unittest.TestCase):
@@ -107,6 +111,7 @@ class ImportCheck(unittest.TestCase):
         self.assertTrue(check_imports.is_system_dll("kernel32.dll"))
         self.assertTrue(check_imports.is_system_dll("api-ms-win-crt-runtime-l1-1-0.dll"))
         self.assertTrue(check_imports.is_system_dll("msvcrt.dll"))
+        self.assertTrue(check_imports.is_system_dll("winhttp.dll"))
 
 
 if __name__ == "__main__":

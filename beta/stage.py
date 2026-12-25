@@ -96,7 +96,7 @@ def main():
     stage = Path("dist/stage")
     if stage.exists():
         shutil.rmtree(stage)
-    safe_extract("dist/Rainy-Lens-1.1.0-Core.zip", stage)
+    safe_extract("dist/Rainy-Lens-1.2.0-Core.zip", stage)
     asset = json.loads(Path("beta/assets.json").read_text())[0]
     with tempfile.TemporaryDirectory() as tmp:
         archive = Path(tmp) / "py.zip"

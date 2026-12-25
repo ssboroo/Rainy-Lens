@@ -5,6 +5,8 @@ mod ai;
 mod auto;
 #[cfg(any(windows, test))]
 mod layout;
+#[cfg(any(windows, test))]
+mod license;
 #[cfg(windows)]
 mod ocr;
 #[cfg(windows)]
