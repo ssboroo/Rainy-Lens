@@ -161,14 +161,64 @@ pub const LANG: [(&str, &str, &str); 5] = [
     ("JA", "Япон", "ja-JP"),
     ("KO", "Солонгос", "ko-KR"),
 ];
+pub fn normalize_label(label: &str) -> String {
+    let raw = label.split('\t').next().unwrap_or(label).trim();
+    let mut out = String::new();
+    let mut chars = raw.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch == '&' {
+            if chars.peek() == Some(&'&') {
+                chars.next();
+                out.push('&');
+            }
+            continue;
+        }
+        out.push(ch);
+    }
+    out.trim()
+        .trim_end_matches(['.', '…', ':', '⋯'])
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+pub fn detect(label: &str) -> usize {
+    let mut counts = [0usize; 5];
+    for ch in label.chars() {
+        let code = ch as u32;
+        if (0xAC00..=0xD7AF).contains(&code) || (0x1100..=0x11FF).contains(&code) {
+            counts[4] += 1;
+        } else if (0x3040..=0x30FF).contains(&code) {
+            counts[3] += 1;
+        } else if (0x4E00..=0x9FFF).contains(&code) {
+            counts[2] += 1;
+        } else if (0x0400..=0x04FF).contains(&code) {
+            counts[1] += 1;
+        } else if ch.is_ascii_alphabetic() {
+            counts[0] += 1;
+        }
+    }
+    counts
+        .iter()
+        .enumerate()
+        .max_by_key(|(_, n)| *n)
+        .filter(|(_, n)| **n > 0)
+        .map(|(i, _)| i)
+        .unwrap_or(0)
+}
+pub fn resolve(label: &str, preferred: usize) -> Option<String> {
+    if preferred == 0 {
+        let detected = detect(label);
+        if detected != 0 {
+            return english(label, detected);
+        }
+    }
+    english(label, preferred).or_else(|| english(label, detect(label)))
+}
 pub fn english(label: &str, lang: usize) -> Option<String> {
-    let s = label
-        .split('\t')
-        .next()?
-        .trim()
-        .trim_end_matches(['.', '…', ':'])
-        .replace('&', "")
-        .to_lowercase();
+    let s = normalize_label(label).to_lowercase();
+    if s.is_empty() {
+        return None;
+    }
     if lang == 0 {
         return Some(s);
     }
@@ -239,6 +289,15 @@ mod tests {
             assert_eq!(english(s, i).as_deref(), Some("home"));
         }
         assert_eq!(english("Share", 1), None);
+        assert_eq!(detect("Главная"), 1);
+        assert_eq!(detect("开始"), 2);
+        assert_eq!(detect("ホーム"), 3);
+        assert_eq!(detect("홈"), 4);
+        assert_eq!(resolve("Главная", 0).as_deref(), Some("home"));
+        assert_eq!(resolve("Home", 1).as_deref(), Some("home"));
+        assert_eq!(normalize_label("&File..."), "File");
+        assert_eq!(normalize_label("Save && Exit:"), "Save & Exit");
+        assert_eq!(english("&Home\tCtrl+H", 0).as_deref(), Some("home"));
     }
     #[test]
     fn word_ribbon() {

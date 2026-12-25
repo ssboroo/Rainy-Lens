@@ -1,0 +1,19 @@
+# Troubleshooting
+
+## Rainy Lens does not start
+Confirm `lexicon.sqlite3` sits next to `rainy-lens.exe`. Rebuild it with `python scripts/build_pack.py --drafts`. If Windows reports a damaged pack, replace the file from a fresh install.
+
+## No overlay appears
+Turn the power button on, choose Auto, and focus the target window. Press Ctrl+Alt+J to rescan. Enable OCR if the app does not expose UI Automation names. Check `exclude.txt` if the process was excluded.
+
+## OCR errors
+Install the Windows OCR language pack for the selected source language. OCR stays in memory and is not written to disk.
+
+## AI translation is unavailable
+AI is x64 only. Use Start → Rainy Lens → Install or check AI, then enable AI in settings. The worker recovers after a timeout; if it keeps failing, reinstall the pack.
+
+## Hotkeys do nothing
+Another program may own Ctrl+Alt+A/J/K/O/Q. Close that program or use the panel.
+
+## Uninstall leaves files
+Quit with Ctrl+Alt+Q first. Settings, glossary, exclusions, cache and logs live in the install directory and are removed with the uninstaller.

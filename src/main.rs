@@ -10,8 +10,12 @@ mod ocr;
 #[cfg(windows)]
 mod panel;
 #[cfg(any(windows, test))]
-mod skin;
+mod profile;
 #[cfg(any(windows, test))]
+mod settings;
+#[cfg(any(windows, test))]
+mod skin;
+#[cfg_attr(all(not(windows), not(test)), allow(dead_code))]
 mod terms;
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use std::{error::Error, path::Path};
@@ -53,7 +57,7 @@ impl Lens {
         {
             return Ok(None);
         }
-        let mut phrase = label.split_whitespace().collect::<Vec<_>>().join(" ");
+        let mut phrase = crate::terms::normalize_label(label);
         phrase.make_ascii_lowercase();
         let mut query = self.0.prepare_cached(
             "SELECT min(translation) FROM terms WHERE phrase=?1 AND context=''
@@ -118,6 +122,10 @@ mod tests {
             lens.lookup("SAVE  AS\tCtrl+S", None)?.as_deref(),
             Some("Хадгалах   Ctrl+S")
         );
+        assert_eq!(
+            lens.lookup("&Save As...", None)?.as_deref(),
+            Some("Хадгалах")
+        );
         for label in [
             "run",
             "apple",
@@ -141,5 +149,27 @@ mod tests {
     #[test]
     fn reject_wrong_schema() {
         assert!(Lens::open(Path::new(":memory:")).is_err())
+    }
+    #[test]
+    fn pack_lookup_latency() {
+        let pack = Path::new("dist/lexicon.sqlite3");
+        if !pack.exists() {
+            return;
+        }
+        let start = std::time::Instant::now();
+        let lens = Lens::open(pack).expect("pack");
+        let open_ms = start.elapsed().as_millis();
+        let start = std::time::Instant::now();
+        for phrase in ["File", "Save", "Save As", "&File...", "Home"] {
+            let _ = lens.lookup(phrase, None).unwrap();
+        }
+        let lookup_ms = start.elapsed().as_millis();
+        assert!(open_ms < 2_000, "pack open took {open_ms} ms");
+        assert!(lookup_ms < 500, "five lookups took {lookup_ms} ms");
+        assert_eq!(lens.lookup("File", None).unwrap().as_deref(), Some("Файл"));
+        assert_eq!(
+            lens.lookup("&Save As...", None).unwrap().as_deref(),
+            Some("Өөр нэрээр хадгалах")
+        );
     }
 }

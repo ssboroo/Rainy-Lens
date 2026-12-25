@@ -1,4 +1,4 @@
-name: Windows beta
+name: Windows
 on:
   workflow_dispatch:
   pull_request:
@@ -21,7 +21,7 @@ jobs:
       - run: rustup component add rustfmt clippy
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
-      - run: python -m unittest discover -s scripts -p test_pack.py
+      - run: python -m unittest discover -s scripts -p 'test_*.py'
       - run: python scripts/build_pack.py --drafts
       - run: cargo test --locked
       - run: cargo build --release --locked
@@ -30,15 +30,25 @@ jobs:
           if ($p.ExitCode -ne 0) { throw 'Pack lookup failed' }
       - run: rustup target add i686-pc-windows-msvc
       - run: cargo build --release --locked --target i686-pc-windows-msvc
+      - name: Sign application binaries
+        env:
+          WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: python scripts/sign_windows.py target/release/rainy-lens.exe target/i686-pc-windows-msvc/release/rainy-lens.exe
       - run: python beta/stage.py target/release/rainy-lens.exe - target/i686-pc-windows-msvc/release/rainy-lens.exe
       - name: Build installer and verify private install
+        env:
+          WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
         run: |
           $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
           if (!(Test-Path $nsis)) { choco install nsis -y --no-progress }
           & $nsis beta/setup.nsi
           if ($LASTEXITCODE) { throw 'NSIS failed' }
-          $dest = Join-Path $env:LOCALAPPDATA 'Programs/RainyLensBeta'
-          $p = Start-Process dist/Rainy-Lens-Beta-Setup.exe -ArgumentList '/S' -Wait -PassThru
+          python scripts/sign_windows.py dist/Rainy-Lens-Setup.exe
+          if ($LASTEXITCODE) { throw 'Installer signing failed' }
+          $dest = Join-Path $env:LOCALAPPDATA 'Programs/RainyLens'
+          $p = Start-Process dist/Rainy-Lens-Setup.exe -ArgumentList '/S' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw 'Setup failed' }
           Push-Location $dest
           try {
@@ -54,8 +64,11 @@ jobs:
             Pop-Location
             Start-Process "$dest/Uninstall.exe" -ArgumentList '/S' -Wait
           }
+          Get-FileHash dist/Rainy-Lens-Setup.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  Rainy-Lens-Setup.exe" } | Set-Content dist/SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: rainy-lens-x64-unsigned-preview
-          path: dist/Rainy-Lens-Beta-Setup.exe
+          name: rainy-lens-windows-setup
+          path: |
+            dist/Rainy-Lens-Setup.exe
+            dist/SHA256SUMS
           if-no-files-found: error

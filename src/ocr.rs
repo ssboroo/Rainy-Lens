@@ -12,7 +12,7 @@ use windows::{
 pub unsafe fn read(pt: POINT, owner: HWND, lang_id: usize) -> Result<Option<String>> {
     let lang = Language::CreateLanguage(&HSTRING::from(crate::terms::LANG[lang_id].2))?;
     if !OcrEngine::IsLanguageSupported(&lang)? {
-        return Err("English OCR unavailable".into());
+        return Err(format!("{} OCR unavailable", crate::terms::LANG[lang_id].1).into());
     }
     let engine = OcrEngine::TryCreateFromLanguage(&lang)?;
     let mut p = pt;
@@ -200,7 +200,7 @@ pub unsafe fn ribbon(
                 rect.top = rect.top.min(b.top);
                 rect.bottom = rect.bottom.max(b.bottom);
                 if let Some(v) =
-                    crate::terms::english(&text, lang_id).and_then(|s| crate::terms::caption(&s))
+                    crate::terms::resolve(&text, lang_id).and_then(|s| crate::terms::caption(&s))
                 {
                     best = Some((rect, v.to_string()));
                     step = n + 1;

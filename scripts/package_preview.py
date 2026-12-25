@@ -1,4 +1,4 @@
-"""Bundle a local unsigned Windows build, license notices and component inventory."""
+"""Bundle a local Windows build, license notices and component inventory."""
 import hashlib
 import json
 from pathlib import Path
@@ -9,11 +9,13 @@ import zipfile
 exe=Path(sys.argv[1])
 assert exe.read_bytes()[:2]==b'MZ'
 metadata=json.loads(subprocess.check_output(['cargo','metadata','--locked','--format-version','1']))
-out=Path('dist/Rainy-Lens-0.5-Core.zip')
+out=Path('dist/Rainy-Lens-1.0.0-Core.zip')
 with zipfile.ZipFile(out,'w',strict_timestamps=False,compression=zipfile.ZIP_DEFLATED) as z:
     z.write(exe,'rainy-lens.exe')
     z.write('dist/lexicon.sqlite3','lexicon.sqlite3')
     z.write('PREVIEW.md','START.txt')
+    z.write('LICENSE')
+    z.write('NOTICE')
     z.write('Cargo.lock')
     for f in Path('dictionaries/licenses').glob('*.txt'):
         z.write(f,'licenses/'+f.name)

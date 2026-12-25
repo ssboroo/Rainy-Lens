@@ -42,8 +42,14 @@ impl Worker {
             return Ok(None);
         }
         writeln!(self.child.stdin.as_mut().ok_or("worker stdin")?, "{s}")?;
-        let reply = self.replies.recv_timeout(Duration::from_secs(12))?;
-        Ok((!reply.is_empty() && reply.len() < 2048).then_some(reply))
+        match self.replies.recv_timeout(Duration::from_secs(20)) {
+            Ok(reply) => Ok((!reply.is_empty() && reply.len() < 2048).then_some(reply)),
+            Err(_) => {
+                let _ = self.child.kill();
+                let _ = self.child.wait();
+                Err("AI worker timeout".into())
+            }
+        }
     }
 }
 impl Drop for Worker {

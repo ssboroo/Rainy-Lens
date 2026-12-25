@@ -1,23 +1,25 @@
 Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
-Name "Rainy Lens 0.5.1 Beta"
-OutFile "..\dist\Rainy-Lens-Beta-Setup.exe"
-InstallDir "$LOCALAPPDATA\Programs\RainyLensBeta"
+Name "Rainy Lens 1.0.0"
+OutFile "..\dist\Rainy-Lens-Setup.exe"
+InstallDir "$LOCALAPPDATA\Programs\RainyLens"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 BrandingText "RAINY STUDIO   •   business@rainy.studio   •   90220101"
-VIProductVersion "0.5.1.0"
+VIProductVersion "1.0.0.0"
 VIAddVersionKey "CompanyName" "RAINY STUDIO"
 VIAddVersionKey "ProductName" "RAINY LENS"
 VIAddVersionKey "FileDescription" "Rainy Lens Installer"
-VIAddVersionKey "FileVersion" "0.5.1"
-VIAddVersionKey "LegalCopyright" "© 2026 RAINY STUDIO"
+VIAddVersionKey "FileVersion" "1.0.0"
+VIAddVersionKey "LegalCopyright" "Copyright 2026 Boroo Boldkhuu / ssboroo. Apache-2.0"
 !define MUI_ICON "..\dist\rainy.ico"
 !define MUI_UNICON "..\dist\rainy.ico"
 !define MUI_WELCOMEFINISHPAGE_BITMAP "..\dist\welcome.bmp"
 !define MUI_UNWELCOMEFINISHPAGE_BITMAP "..\dist\welcome.bmp"
-!define MUI_WELCOMEPAGE_TITLE "RAINY LENS  /  0.5.1 Beta"
+!define MUI_LICENSEPAGE_TEXT_TOP "Apache License 2.0"
+!insertmacro MUI_PAGE_LICENSE "..\LICENSE"
+!define MUI_WELCOMEPAGE_TITLE "RAINY LENS  /  1.0.0"
 !define MUI_WELCOMEPAGE_TEXT "Цэс, товчийг монголоор хараарай.$\r$\n$\r$\nҮндсэн толь интернэтгүй ажиллана. Өмнөх хувилбарыг Ctrl + Alt + Q дарж хаана уу.$\r$\n$\r$\nRAINY STUDIO$\r$\nbusiness@rainy.studio$\r$\n90220101"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_COMPONENTS
@@ -48,19 +50,20 @@ Section "RAINY LENS болон офлайн толь" Core
  ${EndIf}
  File "worker.py"
  File "install_ai.py"
+ File "safezip.py"
  File "assets.json"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLensBeta" "Publisher" "RAINY STUDIO"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLensBeta" "DisplayIcon" "$INSTDIR\rainy-lens.exe"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLensBeta" "DisplayVersion" "0.5.1"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLens" "Publisher" "RAINY STUDIO"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLens" "DisplayIcon" "$INSTDIR\rainy-lens.exe"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLens" "DisplayVersion" "1.0.0"
  WriteUninstaller "$INSTDIR\Uninstall.exe"
- CreateDirectory "$SMPROGRAMS\Rainy Lens Beta"
- CreateShortcut "$SMPROGRAMS\Rainy Lens Beta\Rainy Lens.lnk" "$INSTDIR\rainy-lens.exe"
+ CreateDirectory "$SMPROGRAMS\Rainy Lens"
+ CreateShortcut "$SMPROGRAMS\Rainy Lens\Rainy Lens.lnk" "$INSTDIR\rainy-lens.exe"
  ${If} ${RunningX64}
- CreateShortcut "$SMPROGRAMS\Rainy Lens Beta\Install or check AI.lnk" "$INSTDIR\runtime\python.exe" '-I -u "$INSTDIR\install_ai.py"'
+ CreateShortcut "$SMPROGRAMS\Rainy Lens\Install or check AI.lnk" "$INSTDIR\runtime\python.exe" '-I -u "$INSTDIR\install_ai.py"'
  ${EndIf}
- CreateShortcut "$SMPROGRAMS\Rainy Lens Beta\Instructions.lnk" "$INSTDIR\START.txt"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLensBeta" "DisplayName" "Rainy Lens 0.5.1 Beta"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLensBeta" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+ CreateShortcut "$SMPROGRAMS\Rainy Lens\Instructions.lnk" "$INSTDIR\START.txt"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLens" "DisplayName" "Rainy Lens 1.0.0"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLens" "UninstallString" '"$INSTDIR\Uninstall.exe"'
 SectionEnd
 Section /o "Desktop дээр дүрс үүсгэх" Shortcut
  CreateShortcut "$DESKTOP\Rainy Lens.lnk" "$INSTDIR\rainy-lens.exe"
@@ -88,22 +91,12 @@ Section "Uninstall"
  MessageBox MB_OK "Close Rainy Lens with Ctrl+Alt+Q first."
  Abort
  closed:
- RMDir /r "$INSTDIR\ai"
- RMDir /r "$INSTDIR\runtime"
- RMDir /r "$INSTDIR\licenses"
  Delete "$DESKTOP\Rainy Lens.lnk"
- Delete "$INSTDIR\worker.py"
- Delete "$INSTDIR\install_ai.py"
- Delete "$INSTDIR\assets.json"
- Delete "$INSTDIR\START.txt"
- Delete "$INSTDIR\components.json"
- Delete "$INSTDIR\Cargo.lock"
- Delete "$INSTDIR\lexicon.sqlite3"
- Delete "$INSTDIR\Uninstall.exe"
- RMDir "$INSTDIR"
- Delete "$SMPROGRAMS\Rainy Lens Beta\Rainy Lens.lnk"
- Delete "$SMPROGRAMS\Rainy Lens Beta\Install or check AI.lnk"
- Delete "$SMPROGRAMS\Rainy Lens Beta\Instructions.lnk"
- RMDir "$SMPROGRAMS\Rainy Lens Beta"
+ RMDir /r "$INSTDIR"
+ Delete "$SMPROGRAMS\Rainy Lens\Rainy Lens.lnk"
+ Delete "$SMPROGRAMS\Rainy Lens\Install or check AI.lnk"
+ Delete "$SMPROGRAMS\Rainy Lens\Instructions.lnk"
+ RMDir "$SMPROGRAMS\Rainy Lens"
+ DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLens"
  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLensBeta"
 SectionEnd
