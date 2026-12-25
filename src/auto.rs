@@ -1,4 +1,7 @@
-use crate::layout::{fingerprint, readable, Tiles};
+use crate::layout::{
+    crop, fingerprint, frames_equal, leading_icon_width, place, readable, role_for,
+    sample_background, seamless, Role, Tiles,
+};
 use crate::{skin::State, terms, Lens, Result};
 use resvg::tiny_skia as sk;
 use std::{collections::HashMap, sync::Arc};
@@ -15,18 +18,61 @@ use windows::{
     core::{w, VARIANT},
     Win32::{
         Foundation::*,
-        Graphics::Gdi::*,
         System::WinRT::*,
         UI::{Accessibility::*, HiDpi::*, WindowsAndMessaging::*},
     },
 };
-type Labels = Vec<(RECT, String)>;
-static DIRTY: AtomicBool = AtomicBool::new(false);
-unsafe extern "system" fn event(_: HWINEVENTHOOK, _: u32, h: HWND, _: i32, _: i32, _: u32, _: u32) {
-    if !h.is_invalid() && GetAncestor(h, GA_ROOT) == GetForegroundWindow() {
-        DIRTY.store(true, Ordering::Relaxed)
-    }
+#[derive(Clone)]
+struct Label {
+    rect: RECT,
+    text: String,
+    role: Role,
 }
+static DIRTY: AtomicBool = AtomicBool::new(false);
+unsafe extern "system" fn event(
+    _: HWINEVENTHOOK,
+    ev: u32,
+    h: HWND,
+    _: i32,
+    _: i32,
+    _: u32,
+    _: u32,
+) {
+    if h.is_invalid() {
+        return;
+    }
+    let root = GetAncestor(h, GA_ROOT);
+    if root != GetForegroundWindow() {
+        return;
+    }
+    if ev == EVENT_OBJECT_LOCATIONCHANGE && h != root {
+        return;
+    }
+    DIRTY.store(true, Ordering::Relaxed)
+}
+
+fn allowed_kind(kind: UIA_CONTROLTYPE_ID) -> bool {
+    [
+        UIA_TabItemControlTypeId,
+        UIA_MenuItemControlTypeId,
+        UIA_ButtonControlTypeId,
+        UIA_SplitButtonControlTypeId,
+        UIA_CheckBoxControlTypeId,
+        UIA_RadioButtonControlTypeId,
+        UIA_ComboBoxControlTypeId,
+        UIA_HyperlinkControlTypeId,
+        UIA_ListItemControlTypeId,
+        UIA_TreeItemControlTypeId,
+        UIA_HeaderItemControlTypeId,
+        UIA_HeaderControlTypeId,
+        UIA_ToolTipControlTypeId,
+        UIA_TextControlTypeId,
+        UIA_CustomControlTypeId,
+        UIA_DataItemControlTypeId,
+    ]
+    .contains(&kind)
+}
+
 unsafe fn scan(
     api: &IUIAutomation,
     db: &Lens,
@@ -34,7 +80,7 @@ unsafe fn scan(
     translations: &mut HashMap<String, Option<String>>,
     h: HWND,
     state: State,
-) -> Result<Labels> {
+) -> Result<Vec<Label>> {
     let root = api.ElementFromHandle(h)?;
     let mut condition = api.CreatePropertyCondition(
         UIA_ControlTypePropertyId,
@@ -51,7 +97,11 @@ unsafe fn scan(
         UIA_ListItemControlTypeId,
         UIA_TreeItemControlTypeId,
         UIA_HeaderItemControlTypeId,
+        UIA_HeaderControlTypeId,
         UIA_ToolTipControlTypeId,
+        UIA_TextControlTypeId,
+        UIA_CustomControlTypeId,
+        UIA_DataItemControlTypeId,
     ] {
         let next =
             api.CreatePropertyCondition(UIA_ControlTypePropertyId, &VARIANT::from(kind.0))?;
@@ -70,7 +120,11 @@ unsafe fn scan(
     let items = root.FindAllBuildCache(TreeScope_Descendants, &condition, &request)?;
     let mut out = vec![];
     let dpi = GetDpiForWindow(h).max(96) as i32;
-    for i in 0..items.Length()?.min(500) {
+    let mut window = RECT::default();
+    let _ = GetWindowRect(h, &mut window);
+    let window_width = window.right - window.left;
+    let budget = items.Length()?.min(700);
+    for i in 0..budget {
         let Ok(el) = items.GetElement(i) else {
             continue;
         };
@@ -79,17 +133,35 @@ unsafe fn scan(
         {
             continue;
         }
-        let (Ok(mut r), Ok(name), Ok(kind)) = (
+        let (Ok(r), Ok(name), Ok(kind)) = (
             el.CachedBoundingRectangle(),
             el.CachedName(),
             el.CachedControlType(),
         ) else {
             continue;
         };
-        let Some(key) = terms::resolve(&name.to_string(), state.lang) else {
+        if !allowed_kind(kind) {
+            continue;
+        }
+        let raw = name.to_string();
+        if terms::user_content(&raw) {
+            continue;
+        }
+        let Some(key) = terms::resolve(&raw, state.lang) else {
             continue;
         };
         if key.is_empty() || key.len() > 68 {
+            continue;
+        }
+        if [
+            UIA_TextControlTypeId,
+            UIA_CustomControlTypeId,
+            UIA_DataItemControlTypeId,
+        ]
+        .contains(&kind)
+            && terms::caption(&key).is_none()
+            && store.glossary_hit(&key).is_none()
+        {
             continue;
         }
         if translations.len() >= 4096 {
@@ -103,31 +175,32 @@ unsafe fn scan(
             continue;
         };
         let (width, height) = (r.right - r.left, r.bottom - r.top);
-        if width < 22 * dpi / 96
-            || width > 380 * dpi / 96
-            || height < 12 * dpi / 96
-            || height > 105 * dpi / 96
+        if width < 18 * dpi / 96
+            || width > 980 * dpi / 96
+            || height < 11 * dpi / 96
+            || height > 280 * dpi / 96
         {
             continue;
         }
         let tab = kind == UIA_TabItemControlTypeId;
-        if !tab && width < key.chars().count() as i32 * 4 * dpi / 96 {
+        if !tab && width < key.chars().count() as i32 * 3 * dpi / 96 {
             continue;
         }
-        if height > 46 * dpi / 96 {
-            r.top = r.bottom - 31 * dpi / 96;
+        let role = role_for(kind.0, width, height, r.left - window.left, window_width);
+        out.push(Label {
+            rect: r,
+            text: t,
+            role,
+        });
+        if out.len() >= 220 {
+            break;
         }
-        let mid = (r.top + r.bottom) / 2;
-        let border = (height / 2 - 1).min(10 * dpi / 96);
-        r.top = mid - border;
-        r.bottom = mid + border;
-        if tab {
-            r.left += 2;
-            r.right -= 2;
-        }
-        out.push((r, t));
     }
     Ok(out)
+}
+
+fn overlaps(a: RECT, b: RECT) -> bool {
+    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 }
 
 pub struct Auto {
@@ -168,8 +241,11 @@ impl Auto {
                 let mut store = crate::profile::Store::load(&dir);
                 while let Ok((seq, id, state)) = requests.recv() {
                     store.reload();
-                    translations.clear();
                     let h = HWND(id as *mut _);
+                    let mut window = RECT::default();
+                    let _ = GetWindowRect(h, &mut window);
+                    let window_width = window.right - window.left;
+                    let dpi = GetDpiForWindow(h).max(96) as i32;
                     let mut rows = if h == GetForegroundWindow() {
                         scan(&api, &db, &store, &mut translations, h, state).unwrap_or_default()
                     } else {
@@ -182,68 +258,142 @@ impl Auto {
                         "OpusApp" | "XLMAIN" | "PPTFrameClass"
                     );
                     if (office || rows.is_empty()) && state.ocr && h == GetForegroundWindow() {
-                        if let Ok(mut words) = crate::ocr::ribbon(
-                            &mut ribbon,
-                            h,
-                            state.lang,
-                            GetDpiForWindow(h).max(96) as i32,
-                        ) {
-                            rows.append(&mut words);
+                        if let Ok(words) = crate::ocr::ribbon(&mut ribbon, h, state.lang, dpi) {
+                            for (rect, source) in words {
+                                if rows.iter().any(|row| overlaps(row.rect, rect)) {
+                                    continue;
+                                }
+                                if terms::user_content(&source) {
+                                    continue;
+                                }
+                                let Some(key) = terms::resolve(&source, state.lang) else {
+                                    continue;
+                                };
+                                if translations.len() >= 4096 {
+                                    translations.clear();
+                                }
+                                let Some(text) = translations
+                                    .entry(key.clone())
+                                    .or_insert_with(|| store.translate(&db, &key))
+                                    .clone()
+                                else {
+                                    continue;
+                                };
+                                let role = if rect.bottom - rect.top >= 26 * dpi / 96 {
+                                    Role::Heading
+                                } else {
+                                    role_for(
+                                        50000,
+                                        rect.right - rect.left,
+                                        rect.bottom - rect.top,
+                                        rect.left - window.left,
+                                        window_width,
+                                    )
+                                };
+                                rows.push(Label { rect, text, role });
+                            }
                         }
                     }
                     let mut frame: Frame = vec![];
-                    let mut origin = POINT::default();
-                    let mut client = RECT::default();
-                    let dpi = GetDpiForWindow(h).max(96) as i32;
-                    if ClientToScreen(h, &mut origin).as_bool()
-                        && GetClientRect(h, &mut client).is_ok()
-                    {
-                        for (r, text) in rows.into_iter().take(220) {
+                    let capture = crate::ocr::capture_window(h).ok().flatten();
+                    if let Some(surface) = capture {
+                        for label in rows.into_iter().take(220) {
                             if GetForegroundWindow() != h {
                                 break;
                             }
-                            let (x, y, w, hgt) = (
-                                r.left - origin.x,
-                                r.top - origin.y,
-                                r.right - r.left,
-                                r.bottom - r.top,
-                            );
-                            if x < 0
-                                || y < 0
-                                || x + w > client.right
-                                || y + hgt > client.bottom
-                                || w < 10
-                                || hgt < 9
-                                || w > 1600
-                                || hgt > 200
-                                || text.chars().count() > 48
-                            {
+                            let r = label.rect;
+                            let (width, height) = (r.right - r.left, r.bottom - r.top);
+                            if width < 10 || height < 9 || label.text.chars().count() > 48 {
                                 continue;
                             }
-                            if frame.iter().any(|(p, _, _)| {
-                                p.left < r.right
-                                    && r.left < p.right
-                                    && p.top < r.bottom
-                                    && r.top < p.bottom
-                            }) {
+                            if frame.iter().any(|(p, _, _)| overlaps(*p, r)) {
                                 continue;
                             }
                             let mid = POINT {
-                                x: r.left + w / 2,
-                                y: r.top + hgt / 2,
+                                x: r.left + width / 2,
+                                y: r.top + height / 2,
                             };
                             if GetAncestor(WindowFromPoint(mid), GA_ROOT) != h {
                                 continue;
                             }
-                            let data = crate::ocr::pixels(h, x, y, w, hgt)
-                                .ok()
-                                .flatten()
-                                .unwrap_or_default();
-                            let key = fingerprint((&data, &text, w, hgt, dpi));
+                            let cx = r.left - surface.x;
+                            let cy = r.top - surface.y;
+                            let Some(tile) = crop(
+                                &surface.pixels,
+                                surface.width as usize,
+                                surface.height as usize,
+                                cx,
+                                cy,
+                                width,
+                                height,
+                            ) else {
+                                continue;
+                            };
+                            let bg = sample_background(
+                                &surface.pixels,
+                                surface.width as usize,
+                                surface.height as usize,
+                                cx,
+                                cy,
+                                width,
+                                height,
+                            );
+                            let icon =
+                                if matches!(label.role, Role::Sidebar | Role::List | Role::Menu) {
+                                    leading_icon_width(&tile, width as usize, height as usize, bg)
+                                        as i32
+                                } else {
+                                    0
+                                };
+                            let Some(placed) =
+                                place(label.role, r.left, r.top, r.right, r.bottom, dpi, icon)
+                            else {
+                                continue;
+                            };
+                            let pw = (placed.right - placed.left) as usize;
+                            let ph = (placed.bottom - placed.top) as usize;
+                            let key = fingerprint((
+                                &label.text,
+                                bg,
+                                pw,
+                                ph,
+                                dpi,
+                                placed.font_px,
+                                placed.align as u8,
+                            ));
                             if let Some(pic) = tiles.get(key, || {
-                                readable(&data, w as usize, hgt as usize, &text, dpi, &opt)
+                                seamless(pw, ph, &label.text, bg, placed, &opt).or_else(|| {
+                                    crop(
+                                        &surface.pixels,
+                                        surface.width as usize,
+                                        surface.height as usize,
+                                        placed.left - surface.x,
+                                        placed.top - surface.y,
+                                        placed.right - placed.left,
+                                        placed.bottom - placed.top,
+                                    )
+                                    .and_then(|data| {
+                                        readable(&data, pw, ph, &label.text, dpi, &opt)
+                                    })
+                                })
                             }) {
-                                frame.push((r, fingerprint((key, r.left, r.top)), pic))
+                                let overlay = RECT {
+                                    left: placed.left,
+                                    top: placed.top,
+                                    right: placed.right,
+                                    bottom: placed.bottom,
+                                };
+                                frame.push((
+                                    overlay,
+                                    fingerprint((
+                                        key,
+                                        overlay.left,
+                                        overlay.top,
+                                        overlay.right,
+                                        overlay.bottom,
+                                    )),
+                                    pic,
+                                ))
                             }
                         }
                     }
@@ -255,12 +405,16 @@ impl Auto {
             RoUninitialize();
         });
         let mut hooks = vec![];
+        const EVENT_OBJECT_CONTENTSCROLLED: u32 = 0x8015;
         for (lo, hi) in [
             (EVENT_OBJECT_REORDER, EVENT_OBJECT_REORDER),
             (EVENT_OBJECT_SELECTION, EVENT_OBJECT_SELECTION),
             (EVENT_OBJECT_NAMECHANGE, EVENT_OBJECT_NAMECHANGE),
+            (EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE),
+            (EVENT_OBJECT_CONTENTSCROLLED, EVENT_OBJECT_CONTENTSCROLLED),
             (EVENT_SYSTEM_MENUSTART, EVENT_SYSTEM_MENUPOPUPEND),
-            (EVENT_SYSTEM_SCROLLINGEND, EVENT_SYSTEM_SCROLLINGEND),
+            (EVENT_SYSTEM_MOVESIZESTART, EVENT_SYSTEM_MOVESIZEEND),
+            (EVENT_SYSTEM_SCROLLINGSTART, EVENT_SYSTEM_SCROLLINGEND),
         ] {
             hooks.push(SetWinEventHook(
                 lo,
@@ -356,11 +510,10 @@ impl Auto {
             self.area = bounds;
             self.retry = true;
             self.next = Some(Instant::now());
-        } else if dirty && self.next.is_none() {
-            self.next = Some(
-                (Instant::now() + Duration::from_millis(65))
-                    .max(self.last_start + Duration::from_millis(240)),
-            );
+        } else if dirty {
+            let _ = ShowWindow(self.window, SW_HIDE);
+            self.last.clear();
+            self.next = Some(Instant::now().max(self.last_start + Duration::from_millis(90)));
         }
         if peek {
             if !self.peek {
@@ -396,7 +549,7 @@ impl Auto {
                 self.next = Some(Instant::now() + Duration::from_millis(650));
             }
             let keys: Vec<_> = rows.iter().map(|x| x.1).collect();
-            if keys == self.last {
+            if frames_equal(&keys, &self.last) {
                 continue;
             }
             if !self.render(&rows)? {

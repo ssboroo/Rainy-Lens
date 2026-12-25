@@ -78,7 +78,11 @@ unsafe fn label(api: &IUIAutomation, point: POINT) -> windows::core::Result<Opti
         UIA_ListItemControlTypeId,
         UIA_TreeItemControlTypeId,
         UIA_HeaderItemControlTypeId,
+        UIA_HeaderControlTypeId,
         UIA_ToolTipControlTypeId,
+        UIA_TextControlTypeId,
+        UIA_CustomControlTypeId,
+        UIA_DataItemControlTypeId,
     ];
     if !allowed.contains(&kind)
         || el.CurrentIsPassword()?.as_bool()
@@ -86,12 +90,16 @@ unsafe fn label(api: &IUIAutomation, point: POINT) -> windows::core::Result<Opti
     {
         return Ok(None);
     }
+    let name = el.CurrentName()?.to_string();
+    if crate::terms::user_content(&name) {
+        return Ok(None);
+    }
     let rect = el.CurrentBoundingRectangle()?;
     if point.x < rect.left || point.x >= rect.right || point.y < rect.top || point.y >= rect.bottom
     {
         return Ok(None);
     }
-    Ok(Some(el.CurrentName()?.to_string()))
+    Ok(Some(name))
 }
 
 struct Popup(HWND, HFONT);
