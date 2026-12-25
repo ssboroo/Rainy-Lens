@@ -27,15 +27,18 @@ impl Tiles {
             .clone()
     }
 }
+#[cfg_attr(not(test), allow(dead_code))]
 fn rgb(p: &[u8; 4]) -> [u8; 3] {
     [p[2], p[1], p[0]]
 }
+#[cfg_attr(not(test), allow(dead_code))]
 fn pixels(data: &[u8]) -> &[[u8; 4]] {
     data.as_chunks::<4>().0
 }
 fn delta(a: [u8; 3], b: [u8; 3]) -> usize {
     a.iter().zip(b).map(|(x, y)| x.abs_diff(y) as usize).sum()
 }
+#[cfg_attr(not(test), allow(dead_code))]
 fn text_tree(text: &str, weight: u16, fill: &str, opt: &usvg::Options) -> Option<usvg::Tree> {
     let text = text
         .replace('&', "&amp;")
@@ -46,6 +49,7 @@ fn text_tree(text: &str, weight: u16, fill: &str, opt: &usvg::Options) -> Option
     );
     usvg::Tree::from_str(&svg, opt).ok()
 }
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn tile(
     data: &[u8],
     w: usize,
@@ -141,6 +145,7 @@ pub fn tile(
     Some(pix)
 }
 // Keep a confirmed label readable even if GDI returned a flat or clipped surface.
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn readable(
     data: &[u8],
     w: usize,
@@ -404,27 +409,171 @@ fn dpi_px(value: i32, dpi: i32) -> i32 {
     (value * dpi.max(96) / 96).max(1)
 }
 
+pub const KIND_BUTTON: i32 = 50000;
+pub const KIND_COMBOBOX: i32 = 50003;
+pub const KIND_EDIT: i32 = 50004;
+pub const KIND_MENU_ITEM: i32 = 50011;
+pub const KIND_SPINNER: i32 = 50016;
+pub const KIND_TEXT: i32 = 50020;
+pub const KIND_DOCUMENT: i32 = 50030;
+pub const KIND_SPLIT_BUTTON: i32 = 50031;
+
+pub fn value_control(kind: i32) -> bool {
+    matches!(
+        kind,
+        KIND_COMBOBOX | KIND_EDIT | KIND_SPINNER | KIND_DOCUMENT
+    )
+}
+
+pub fn estimated_label_width(text: &str, font_px: i32) -> i32 {
+    let chars = text.chars().count() as i32;
+    chars * font_px.max(1) / 2 + 8
+}
+
+pub fn icon_only(kind: i32, width: i32, height: i32, english: &str, dpi: i32) -> bool {
+    if !matches!(kind, KIND_BUTTON | KIND_SPLIT_BUTTON | KIND_MENU_ITEM) {
+        return false;
+    }
+    let dpi = dpi.max(96);
+    let w = width * 96 / dpi;
+    let h = height * 96 / dpi;
+    if w <= 36 && h <= 36 {
+        return true;
+    }
+    if w <= 52 && h <= 44 && (w - h).abs() <= 20 {
+        return true;
+    }
+    let needed = estimated_label_width(english, 12);
+    needed as f32 > w as f32 * 1.15
+}
+
+pub fn skip_overlay(kind: i32, width: i32, height: i32, english: &str, dpi: i32) -> bool {
+    value_control(kind) || icon_only(kind, width, height, english, dpi)
+}
+
+pub fn text_band(
+    kind: i32,
+    left: i32,
+    top: i32,
+    right: i32,
+    bottom: i32,
+    dpi: i32,
+) -> (i32, i32, i32, i32) {
+    let dpi = dpi.max(96);
+    let width = right - left;
+    let height = bottom - top;
+    if matches!(kind, KIND_BUTTON | KIND_SPLIT_BUTTON)
+        && height > dpi_px(40, dpi)
+        && height * 4 >= width * 3
+    {
+        let band = dpi_px(22, dpi);
+        (left, (bottom - band).max(top), right, bottom)
+    } else {
+        (left, top, right, bottom)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OverlayHit {
+    pub left: i32,
+    pub top: i32,
+    pub right: i32,
+    pub bottom: i32,
+    pub kind: i32,
+    pub text: String,
+}
+
+fn hit_area(hit: &OverlayHit) -> i32 {
+    (hit.right - hit.left).max(0) * (hit.bottom - hit.top).max(0)
+}
+
+fn overlap_area(a: &OverlayHit, b: &OverlayHit) -> i32 {
+    let w = (a.right.min(b.right) - a.left.max(b.left)).max(0);
+    let h = (a.bottom.min(b.bottom) - a.top.max(b.top)).max(0);
+    w * h
+}
+
+fn text_like(hit: &OverlayHit) -> i32 {
+    let w = hit.right - hit.left;
+    let h = (hit.bottom - hit.top).max(1);
+    let mut score = w * 4 - h;
+    if w >= h {
+        score += 40;
+    }
+    if hit.kind == KIND_SPLIT_BUTTON {
+        score -= 20;
+    }
+    score
+}
+
+pub fn dedupe_hits(mut hits: Vec<OverlayHit>) -> Vec<OverlayHit> {
+    hits.sort_by_key(|hit| std::cmp::Reverse(text_like(hit)));
+    let mut kept: Vec<OverlayHit> = vec![];
+    for hit in hits {
+        let dominated = kept.iter().any(|other| {
+            let overlap = overlap_area(&hit, other);
+            let smaller = hit_area(&hit).min(hit_area(other)).max(1);
+            if overlap > 0 && overlap * 100 / smaller >= 35 {
+                return true;
+            }
+            if hit.text != other.text {
+                return false;
+            }
+            let horiz = (hit.right.min(other.right) - hit.left.max(other.left)).max(0);
+            let min_w = (hit.right - hit.left).min(other.right - other.left).max(1);
+            let stacked = hit.bottom <= other.top + 6 || other.bottom <= hit.top + 6;
+            horiz * 100 / min_w >= 60 && stacked
+        });
+        if !dominated {
+            kept.push(hit);
+        }
+    }
+    kept
+}
+
+pub fn same_row(a_top: i32, a_bottom: i32, b_top: i32, b_bottom: i32) -> bool {
+    let mid_a = (a_top + a_bottom) / 2;
+    let mid_b = (b_top + b_bottom) / 2;
+    (mid_a - mid_b).abs() <= 10
+}
+
+pub fn row_font_px(widths_and_text: &[(i32, &str)], dpi: i32) -> i32 {
+    let dpi = dpi.max(96);
+    for size in [12, 11, 10] {
+        let px = dpi_px(size, dpi);
+        if widths_and_text
+            .iter()
+            .all(|(width, text)| estimated_label_width(text, px) <= *width)
+        {
+            return px;
+        }
+    }
+    dpi_px(10, dpi)
+}
+
+pub fn label_fits(text: &str, width: i32, font_px: i32) -> bool {
+    estimated_label_width(text, font_px) <= width && font_px >= 10
+}
+
 pub fn role_for(kind: i32, width: i32, height: i32, left: i32, window_width: i32) -> Role {
     // UIA control type ids used by the Windows host. Kept numeric so Linux tests
     // can exercise placement without the windows crate.
     const TAB_ITEM: i32 = 50019;
     const HEADER_ITEM: i32 = 50035;
-    const MENU_ITEM: i32 = 50011;
     const LIST_ITEM: i32 = 50007;
     const TREE_ITEM: i32 = 50024;
-    const TEXT: i32 = 50020;
-    const BUTTON: i32 = 50000;
     let sidebar_band = window_width > 0 && left < window_width / 3;
     match kind {
         TAB_ITEM => Role::Tab,
         HEADER_ITEM | 50034 => Role::Header,
-        MENU_ITEM => Role::Menu,
+        KIND_MENU_ITEM => Role::Menu,
         LIST_ITEM | TREE_ITEM if sidebar_band || width >= 120 => Role::Sidebar,
         LIST_ITEM | TREE_ITEM => Role::List,
-        TEXT if height >= 26 => Role::Heading,
-        TEXT => Role::Header,
-        BUTTON | 50031 if sidebar_band && width >= 110 && height <= 56 => Role::Sidebar,
-        _ if height >= 28 && width >= 80 => Role::Heading,
+        KIND_TEXT if height >= 36 => Role::Heading,
+        KIND_TEXT => Role::Header,
+        KIND_BUTTON | KIND_SPLIT_BUTTON if sidebar_band && width >= 110 && height <= 56 => {
+            Role::Sidebar
+        }
         _ => Role::Button,
     }
 }
@@ -450,19 +599,18 @@ pub fn place(
     let height = b - t;
     let (align, weight, pad_left, font_unscaled) = match role {
         Role::Heading => {
-            let font = ((height * 96 / dpi) * 72 / 100).clamp(18, 42);
+            let font = ((height * 96 / dpi) * 55 / 100).clamp(18, 28);
             (Align::Left, 600, dpi_px(2, dpi), font)
         }
         Role::Header => (Align::Left, 600, dpi_px(4, dpi), 12),
-        Role::Tab => (Align::Center, 600, dpi_px(4, dpi), 13),
+        Role::Tab => (Align::Center, 600, dpi_px(4, dpi), 12),
         Role::Button => (Align::Center, 400, dpi_px(4, dpi), 12),
         Role::Menu | Role::List | Role::Sidebar => {
             let icon = icon_width.max(0);
             if icon > 0 {
                 l += icon;
             }
-            let font = ((height * 96 / dpi) * 46 / 100).clamp(12, 15);
-            (Align::Left, 400, dpi_px(8, dpi), font)
+            (Align::Left, 400, dpi_px(8, dpi), 12)
         }
     };
     if r - l < 10 {
@@ -551,13 +699,15 @@ pub fn seamless(
         if bb.width() <= w as f32 - pad - 4. && bb.height() <= h as f32 - 1. {
             break tree;
         }
-        if size <= 9. {
-            break tree;
+        // Keep neighboring labels on one readable size; skip rather than paint
+        // microscopic clipped fragments.
+        if size <= placed.font_px.max(10) as f32 {
+            return None;
         }
         size -= 1.;
     };
     let bb = tree.root().abs_bounding_box();
-    if bb.height() > h as f32 + 2. {
+    if bb.width() > w as f32 - 2. || bb.height() > h as f32 + 2. {
         return None;
     }
     let mut pix = sk::Pixmap::new(w as u32, h as u32)?;
@@ -709,6 +859,83 @@ mod tests {
         assert_eq!(role_for(50035, 640, 22, 240, 1200), Role::Header);
         assert_eq!(role_for(50000, 168, 40, 8, 1200), Role::Sidebar);
         assert_eq!(role_for(50020, 160, 48, 240, 1200), Role::Heading);
+        assert_eq!(role_for(50000, 64, 66, 80, 1200), Role::Button);
+        assert_eq!(role_for(50020, 160, 28, 240, 1200), Role::Header);
+    }
+
+    #[test]
+    fn skip_value_controls_and_icon_only_buttons() {
+        assert!(value_control(KIND_COMBOBOX));
+        assert!(value_control(KIND_EDIT));
+        assert!(value_control(KIND_SPINNER));
+        assert!(value_control(KIND_DOCUMENT));
+        assert!(!value_control(KIND_BUTTON));
+        assert!(skip_overlay(KIND_COMBOBOX, 140, 22, "Font", 96));
+        assert!(skip_overlay(KIND_EDIT, 80, 22, "Search", 96));
+        assert!(icon_only(KIND_BUTTON, 22, 22, "Bold", 96));
+        assert!(icon_only(KIND_BUTTON, 24, 22, "Italic", 96));
+        assert!(icon_only(KIND_SPLIT_BUTTON, 28, 22, "Underline", 96));
+        assert!(icon_only(KIND_BUTTON, 48, 40, "Paste", 96));
+        assert!(!icon_only(KIND_BUTTON, 72, 22, "Copy", 96));
+        assert!(!skip_overlay(KIND_BUTTON, 88, 22, "Format Painter", 96));
+        assert!(!skip_overlay(50019, 54, 24, "Home", 96));
+    }
+
+    #[test]
+    fn dedupe_split_button_keeps_text_label() {
+        let kept = dedupe_hits(vec![
+            OverlayHit {
+                left: 8,
+                top: 40,
+                right: 62,
+                bottom: 108,
+                kind: KIND_SPLIT_BUTTON,
+                text: "Буулгах".into(),
+            },
+            OverlayHit {
+                left: 10,
+                top: 42,
+                right: 60,
+                bottom: 78,
+                kind: KIND_BUTTON,
+                text: "Буулгах".into(),
+            },
+            OverlayHit {
+                left: 10,
+                top: 84,
+                right: 60,
+                bottom: 106,
+                kind: KIND_BUTTON,
+                text: "Буулгах".into(),
+            },
+        ]);
+        assert_eq!(kept.len(), 1);
+        assert!(kept[0].right - kept[0].left >= kept[0].bottom - kept[0].top);
+        let band = text_band(KIND_SPLIT_BUTTON, 8, 40, 62, 108, 96);
+        assert!(band.1 >= 80);
+        assert_eq!(band.3, 108);
+    }
+
+    #[test]
+    fn uniform_row_fonts_stay_readable() {
+        let copy = place(Role::Button, 70, 40, 134, 106, 96, 0).unwrap();
+        let cut = place(Role::Button, 140, 40, 210, 62, 96, 0).unwrap();
+        assert_eq!(copy.font_px, 12);
+        assert_eq!(cut.font_px, 12);
+        assert_eq!(copy.font_px, cut.font_px);
+        let home = place(Role::Tab, 40, 4, 96, 28, 96, 0).unwrap();
+        let help = place(Role::Tab, 520, 4, 574, 28, 96, 0).unwrap();
+        assert_eq!(home.font_px, 12);
+        assert_eq!(help.font_px, 12);
+        let row = row_font_px(&[(52, "Нүүр"), (50, "Тусламж"), (64, "Оруулах")], 96);
+        assert!((10..=12).contains(&(row * 96 / 96)));
+        assert!(row >= 10);
+        assert!(same_row(4, 28, 6, 28));
+        assert!(!label_fits("Формат хуулах", 36, 12));
+        assert!(label_fits("Хуулах", 72, 12));
+        let heading = place(Role::Heading, 220, 20, 420, 72, 96, 0).unwrap();
+        assert!(heading.font_px >= 18);
+        assert!(heading.font_px <= 28);
     }
 
     #[test]

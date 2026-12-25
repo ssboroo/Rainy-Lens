@@ -85,6 +85,7 @@ unsafe fn label(api: &IUIAutomation, point: POINT) -> windows::core::Result<Opti
         UIA_DataItemControlTypeId,
     ];
     if !allowed.contains(&kind)
+        || crate::layout::value_control(kind.0)
         || el.CurrentIsPassword()?.as_bool()
         || el.CurrentIsOffscreen()?.as_bool()
     {
@@ -97,6 +98,16 @@ unsafe fn label(api: &IUIAutomation, point: POINT) -> windows::core::Result<Opti
     let rect = el.CurrentBoundingRectangle()?;
     if point.x < rect.left || point.x >= rect.right || point.y < rect.top || point.y >= rect.bottom
     {
+        return Ok(None);
+    }
+    let dpi = GetDpiForWindow(GetForegroundWindow()).max(96) as i32;
+    if crate::layout::icon_only(
+        kind.0,
+        rect.right - rect.left,
+        rect.bottom - rect.top,
+        &name,
+        dpi,
+    ) {
         return Ok(None);
     }
     Ok(Some(name))

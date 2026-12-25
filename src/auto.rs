@@ -1,6 +1,7 @@
 use crate::layout::{
-    crop, fingerprint, frames_equal, leading_icon_width, place, readable, role_for,
-    sample_background, seamless, Role, Tiles,
+    crop, dedupe_hits, fingerprint, frames_equal, label_fits, leading_icon_width, place, role_for,
+    row_font_px, same_row, sample_background, seamless, skip_overlay, text_band, OverlayHit, Role,
+    Tiles,
 };
 use crate::{skin::State, terms, Lens, Result};
 use resvg::tiny_skia as sk;
@@ -26,6 +27,8 @@ use windows::{
 struct Label {
     rect: RECT,
     text: String,
+    source: String,
+    kind: i32,
     role: Role,
 }
 static DIRTY: AtomicBool = AtomicBool::new(false);
@@ -59,7 +62,6 @@ fn allowed_kind(kind: UIA_CONTROLTYPE_ID) -> bool {
         UIA_SplitButtonControlTypeId,
         UIA_CheckBoxControlTypeId,
         UIA_RadioButtonControlTypeId,
-        UIA_ComboBoxControlTypeId,
         UIA_HyperlinkControlTypeId,
         UIA_ListItemControlTypeId,
         UIA_TreeItemControlTypeId,
@@ -92,7 +94,6 @@ unsafe fn scan(
         UIA_SplitButtonControlTypeId,
         UIA_CheckBoxControlTypeId,
         UIA_RadioButtonControlTypeId,
-        UIA_ComboBoxControlTypeId,
         UIA_HyperlinkControlTypeId,
         UIA_ListItemControlTypeId,
         UIA_TreeItemControlTypeId,
@@ -182,20 +183,54 @@ unsafe fn scan(
         {
             continue;
         }
-        let tab = kind == UIA_TabItemControlTypeId;
-        if !tab && width < key.chars().count() as i32 * 3 * dpi / 96 {
+        if skip_overlay(kind.0, width, height, &key, dpi) {
             continue;
         }
-        let role = role_for(kind.0, width, height, r.left - window.left, window_width);
+        let (left, top, right, bottom) = text_band(kind.0, r.left, r.top, r.right, r.bottom, dpi);
+        let role = role_for(
+            kind.0,
+            right - left,
+            bottom - top,
+            left - window.left,
+            window_width,
+        );
         out.push(Label {
-            rect: r,
+            rect: RECT {
+                left,
+                top,
+                right,
+                bottom,
+            },
             text: t,
+            source: key,
+            kind: kind.0,
             role,
         });
         if out.len() >= 220 {
             break;
         }
     }
+    let hits = dedupe_hits(
+        out.iter()
+            .map(|label| OverlayHit {
+                left: label.rect.left,
+                top: label.rect.top,
+                right: label.rect.right,
+                bottom: label.rect.bottom,
+                kind: label.kind,
+                text: label.text.clone(),
+            })
+            .collect(),
+    );
+    out.retain(|label| {
+        hits.iter().any(|hit| {
+            hit.left == label.rect.left
+                && hit.top == label.rect.top
+                && hit.right == label.rect.right
+                && hit.bottom == label.rect.bottom
+                && hit.text == label.text
+        })
+    });
     Ok(out)
 }
 
@@ -279,24 +314,36 @@ impl Auto {
                                 else {
                                     continue;
                                 };
-                                let role = if rect.bottom - rect.top >= 26 * dpi / 96 {
-                                    Role::Heading
-                                } else {
-                                    role_for(
-                                        50000,
-                                        rect.right - rect.left,
-                                        rect.bottom - rect.top,
-                                        rect.left - window.left,
-                                        window_width,
-                                    )
-                                };
-                                rows.push(Label { rect, text, role });
+                                if skip_overlay(
+                                    50000,
+                                    rect.right - rect.left,
+                                    rect.bottom - rect.top,
+                                    &key,
+                                    dpi,
+                                ) {
+                                    continue;
+                                }
+                                let role = role_for(
+                                    50000,
+                                    rect.right - rect.left,
+                                    rect.bottom - rect.top,
+                                    rect.left - window.left,
+                                    window_width,
+                                );
+                                rows.push(Label {
+                                    rect,
+                                    text,
+                                    source: key,
+                                    kind: 50000,
+                                    role,
+                                });
                             }
                         }
                     }
                     let mut frame: Frame = vec![];
                     let capture = crate::ocr::capture_window(h).ok().flatten();
                     if let Some(surface) = capture {
+                        let mut prepared = vec![];
                         for label in rows.into_iter().take(220) {
                             if GetForegroundWindow() != h {
                                 break;
@@ -306,7 +353,22 @@ impl Auto {
                             if width < 10 || height < 9 || label.text.chars().count() > 48 {
                                 continue;
                             }
-                            if frame.iter().any(|(p, _, _)| overlaps(*p, r)) {
+                            if skip_overlay(label.kind, width, height, &label.source, dpi) {
+                                continue;
+                            }
+                            if prepared.iter().any(
+                                |(_, _, placed, _): &(Label, _, crate::layout::Placement, _)| {
+                                    overlaps(
+                                        RECT {
+                                            left: placed.left,
+                                            top: placed.top,
+                                            right: placed.right,
+                                            bottom: placed.bottom,
+                                        },
+                                        r,
+                                    )
+                                },
+                            ) {
                                 continue;
                             }
                             let mid = POINT {
@@ -350,8 +412,40 @@ impl Auto {
                             else {
                                 continue;
                             };
+                            prepared.push((label, bg, placed, tile));
+                        }
+                        let mut index = 0;
+                        while index < prepared.len() {
+                            let top = prepared[index].2.top;
+                            let bottom = prepared[index].2.bottom;
+                            let heading = prepared[index].0.role == Role::Heading;
+                            let mut members = vec![];
+                            if !heading {
+                                for item in prepared.iter() {
+                                    if item.0.role != Role::Heading
+                                        && same_row(top, bottom, item.2.top, item.2.bottom)
+                                    {
+                                        members.push((
+                                            item.2.right - item.2.left,
+                                            item.0.text.as_str(),
+                                        ));
+                                    }
+                                }
+                            }
+                            let font = if heading {
+                                prepared[index].2.font_px
+                            } else {
+                                row_font_px(&members, dpi)
+                            };
+                            prepared[index].2.font_px = font;
+                            index += 1;
+                        }
+                        for (label, bg, placed, _) in prepared {
                             let pw = (placed.right - placed.left) as usize;
                             let ph = (placed.bottom - placed.top) as usize;
+                            if !label_fits(&label.text, pw as i32, placed.font_px) {
+                                continue;
+                            }
                             let key = fingerprint((
                                 &label.text,
                                 bg,
@@ -361,22 +455,9 @@ impl Auto {
                                 placed.font_px,
                                 placed.align as u8,
                             ));
-                            if let Some(pic) = tiles.get(key, || {
-                                seamless(pw, ph, &label.text, bg, placed, &opt).or_else(|| {
-                                    crop(
-                                        &surface.pixels,
-                                        surface.width as usize,
-                                        surface.height as usize,
-                                        placed.left - surface.x,
-                                        placed.top - surface.y,
-                                        placed.right - placed.left,
-                                        placed.bottom - placed.top,
-                                    )
-                                    .and_then(|data| {
-                                        readable(&data, pw, ph, &label.text, dpi, &opt)
-                                    })
-                                })
-                            }) {
+                            if let Some(pic) =
+                                tiles.get(key, || seamless(pw, ph, &label.text, bg, placed, &opt))
+                            {
                                 let overlay = RECT {
                                     left: placed.left,
                                     top: placed.top,
