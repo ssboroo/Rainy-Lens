@@ -3,6 +3,11 @@ use crate::layout::{
     row_font_px, same_row, sample_background, seamless, skip_overlay, text_band, OverlayHit, Role,
     Tiles,
 };
+use crate::uia::{
+    belongs_to_host_or_popup, clip_rect, inset_scrollbars, related_popup, scan_budget_exhausted,
+    skip_automation_id, skip_class, skip_geometry, transient_com, Rect as URect, LABEL_BUDGET,
+    POPUP_LIMIT,
+};
 use crate::{skin::State, terms, Lens, Result};
 use resvg::tiny_skia as sk;
 use std::{collections::HashMap, sync::Arc};
@@ -16,9 +21,10 @@ use std::{
     time::{Duration, Instant},
 };
 use windows::{
-    core::{w, VARIANT},
+    core::{w, Interface, VARIANT},
     Win32::{
         Foundation::*,
+        Graphics::Gdi::ClientToScreen,
         System::WinRT::*,
         UI::{Accessibility::*, HiDpi::*, WindowsAndMessaging::*},
     },
@@ -75,15 +81,41 @@ fn allowed_kind(kind: UIA_CONTROLTYPE_ID) -> bool {
     .contains(&kind)
 }
 
-unsafe fn scan(
-    api: &IUIAutomation,
-    db: &Lens,
-    store: &crate::profile::Store,
-    translations: &mut HashMap<String, Option<String>>,
-    h: HWND,
-    state: State,
-) -> Result<Vec<Label>> {
-    let root = api.ElementFromHandle(h)?;
+fn to_urect(r: RECT) -> URect {
+    URect::new(r.left, r.top, r.right, r.bottom)
+}
+
+fn from_urect(r: URect) -> RECT {
+    RECT {
+        left: r.left,
+        top: r.top,
+        right: r.right,
+        bottom: r.bottom,
+    }
+}
+
+fn com_recover(err: &windows::core::Error) -> bool {
+    transient_com(err.code().0)
+}
+
+unsafe fn cache_request(api: &IUIAutomation) -> windows::core::Result<IUIAutomationCacheRequest> {
+    let request = api.CreateCacheRequest()?;
+    for prop in [
+        UIA_NamePropertyId,
+        UIA_ControlTypePropertyId,
+        UIA_BoundingRectanglePropertyId,
+        UIA_IsOffscreenPropertyId,
+        UIA_IsEnabledPropertyId,
+        UIA_IsPasswordPropertyId,
+        UIA_AutomationIdPropertyId,
+        UIA_ClassNamePropertyId,
+    ] {
+        request.AddProperty(prop)?;
+    }
+    Ok(request)
+}
+
+unsafe fn kind_condition(api: &IUIAutomation) -> windows::core::Result<IUIAutomationCondition> {
     let mut condition = api.CreatePropertyCondition(
         UIA_ControlTypePropertyId,
         &VARIANT::from(UIA_TabItemControlTypeId.0),
@@ -108,107 +140,136 @@ unsafe fn scan(
             api.CreatePropertyCondition(UIA_ControlTypePropertyId, &VARIANT::from(kind.0))?;
         condition = api.CreateOrCondition(&condition, &next)?;
     }
-    let request = api.CreateCacheRequest()?;
-    for prop in [
-        UIA_NamePropertyId,
-        UIA_ControlTypePropertyId,
-        UIA_IsOffscreenPropertyId,
-        UIA_IsPasswordPropertyId,
-        UIA_BoundingRectanglePropertyId,
-    ] {
-        request.AddProperty(prop)?;
+    Ok(condition)
+}
+
+unsafe fn window_class(h: HWND) -> String {
+    let mut name = [0u16; 96];
+    let n = GetClassNameW(h, &mut name) as usize;
+    String::from_utf16_lossy(&name[..n])
+}
+
+unsafe fn visible_screen_rect(h: HWND) -> RECT {
+    let mut client = RECT::default();
+    if GetClientRect(h, &mut client).is_ok() {
+        let mut origin = POINT::default();
+        if ClientToScreen(h, &mut origin).as_bool() {
+            return RECT {
+                left: origin.x + client.left,
+                top: origin.y + client.top,
+                right: origin.x + client.right,
+                bottom: origin.y + client.bottom,
+            };
+        }
     }
-    let items = root.FindAllBuildCache(TreeScope_Descendants, &condition, &request)?;
-    let mut out = vec![];
-    let dpi = GetDpiForWindow(h).max(96) as i32;
     let mut window = RECT::default();
     let _ = GetWindowRect(h, &mut window);
-    let window_width = window.right - window.left;
-    let budget = items.Length()?.min(700);
-    for i in 0..budget {
-        let Ok(el) = items.GetElement(i) else {
-            continue;
-        };
-        if matches!(el.CachedIsOffscreen(),Ok(v) if v.as_bool())
-            || !matches!(el.CachedIsPassword(),Ok(v) if !v.as_bool())
-        {
-            continue;
-        }
-        let (Ok(r), Ok(name), Ok(kind)) = (
-            el.CachedBoundingRectangle(),
-            el.CachedName(),
-            el.CachedControlType(),
-        ) else {
-            continue;
-        };
-        if !allowed_kind(kind) {
-            continue;
-        }
-        let raw = name.to_string();
-        if terms::user_content(&raw) {
-            continue;
-        }
-        let Some(key) = terms::resolve(&raw, state.lang) else {
-            continue;
-        };
-        if key.is_empty() || key.len() > 68 {
-            continue;
-        }
-        if [
-            UIA_TextControlTypeId,
-            UIA_CustomControlTypeId,
-            UIA_DataItemControlTypeId,
-        ]
-        .contains(&kind)
-            && terms::caption(&key).is_none()
-            && store.glossary_hit(&key).is_none()
-        {
-            continue;
-        }
-        if translations.len() >= 4096 {
-            translations.clear()
-        }
-        let Some(t) = translations
-            .entry(key.clone())
-            .or_insert_with(|| store.translate(db, &key))
-            .clone()
-        else {
-            continue;
-        };
-        let (width, height) = (r.right - r.left, r.bottom - r.top);
-        if width < 18 * dpi / 96
-            || width > 980 * dpi / 96
-            || height < 11 * dpi / 96
-            || height > 280 * dpi / 96
-        {
-            continue;
-        }
-        if skip_overlay(kind.0, width, height, &key, dpi) {
-            continue;
-        }
-        let (left, top, right, bottom) = text_band(kind.0, r.left, r.top, r.right, r.bottom, dpi);
-        let role = role_for(
-            kind.0,
-            right - left,
-            bottom - top,
-            left - window.left,
-            window_width,
-        );
-        out.push(Label {
-            rect: RECT {
-                left,
-                top,
-                right,
-                bottom,
-            },
-            text: t,
-            source: key,
-            kind: kind.0,
-            role,
-        });
-        if out.len() >= 220 {
+    window
+}
+
+struct PopupHunt {
+    pid: u32,
+    host: HWND,
+    host_rect: RECT,
+    found: Vec<HWND>,
+}
+
+unsafe extern "system" fn enum_popup(hwnd: HWND, lparam: LPARAM) -> BOOL {
+    let hunt = &mut *(lparam.0 as *mut PopupHunt);
+    if hunt.found.len() >= POPUP_LIMIT || hwnd == hunt.host || hwnd.is_invalid() {
+        return true.into();
+    }
+    if !IsWindow(hwnd).as_bool() || !IsWindowVisible(hwnd).as_bool() || IsIconic(hwnd).as_bool() {
+        return true.into();
+    }
+    let mut pid = 0u32;
+    GetWindowThreadProcessId(hwnd, Some(&mut pid));
+    let class = window_class(hwnd);
+    let style = GetWindowLongW(hwnd, GWL_STYLE) as u32;
+    let ex = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
+    let owner = GetWindow(hwnd, GW_OWNER).unwrap_or_default();
+    let mut rect = RECT::default();
+    if GetWindowRect(hwnd, &mut rect).is_err() {
+        return true.into();
+    }
+    let near = overlaps(
+        rect,
+        RECT {
+            left: hunt.host_rect.left - 96,
+            top: hunt.host_rect.top - 96,
+            right: hunt.host_rect.right + 96,
+            bottom: hunt.host_rect.bottom + 96,
+        },
+    );
+    let tool = (GetWindowLongW(hwnd, GWL_EXSTYLE) as u32) & WS_EX_TOOLWINDOW.0 != 0;
+    if (near || tool)
+        && related_popup(crate::uia::PopupQuery {
+            class: &class,
+            popup_style: style & WS_POPUP.0 != 0,
+            tool_window: ex & WS_EX_TOOLWINDOW.0 != 0,
+            owned_by_host: owner == hunt.host || GetAncestor(owner, GA_ROOT) == hunt.host,
+            same_process: pid == hunt.pid,
+            visible: true,
+            iconic: false,
+            width: rect.right - rect.left,
+            height: rect.bottom - rect.top,
+        })
+    {
+        hunt.found.push(hwnd);
+    }
+    true.into()
+}
+
+unsafe fn collect_popups(host: HWND) -> Vec<HWND> {
+    let mut pid = 0u32;
+    GetWindowThreadProcessId(host, Some(&mut pid));
+    let mut host_rect = RECT::default();
+    let _ = GetWindowRect(host, &mut host_rect);
+    let mut hunt = PopupHunt {
+        pid,
+        host,
+        host_rect,
+        found: vec![],
+    };
+    let _ = EnumWindows(
+        Some(enum_popup),
+        LPARAM(&mut hunt as *mut PopupHunt as isize),
+    );
+    hunt.found
+}
+
+unsafe fn scan(
+    api: &IUIAutomation,
+    db: &Lens,
+    store: &crate::profile::Store,
+    translations: &mut HashMap<String, Option<String>>,
+    h: HWND,
+    state: State,
+) -> Result<Vec<Label>> {
+    let started = Instant::now();
+    let request = cache_request(api)?;
+    let condition = kind_condition(api)?;
+    let mut out = vec![];
+    let mut nodes = 0i32;
+    let mut ctx = ScanCtx {
+        api,
+        db,
+        store,
+        translations,
+        state,
+        request: &request,
+        condition: &condition,
+        started,
+    };
+    scan_window(&mut ctx, h, false, &mut nodes, &mut out)?;
+    for popup in collect_popups(h) {
+        if scan_budget_exhausted(nodes, out.len(), started.elapsed().as_millis() as u64) {
             break;
         }
+        if GetForegroundWindow() != h {
+            break;
+        }
+        let _ = scan_window(&mut ctx, popup, true, &mut nodes, &mut out);
     }
     let hits = dedupe_hits(
         out.iter()
@@ -232,6 +293,163 @@ unsafe fn scan(
         })
     });
     Ok(out)
+}
+
+struct ScanCtx<'a> {
+    api: &'a IUIAutomation,
+    db: &'a Lens,
+    store: &'a crate::profile::Store,
+    translations: &'a mut HashMap<String, Option<String>>,
+    state: State,
+    request: &'a IUIAutomationCacheRequest,
+    condition: &'a IUIAutomationCondition,
+    started: Instant,
+}
+
+unsafe fn scan_window(
+    ctx: &mut ScanCtx<'_>,
+    h: HWND,
+    popup: bool,
+    nodes: &mut i32,
+    out: &mut Vec<Label>,
+) -> Result<()> {
+    if h.is_invalid() || !IsWindow(h).as_bool() {
+        return Ok(());
+    }
+    let root = match ctx.api.ElementFromHandleBuildCache(h, ctx.request) {
+        Ok(root) => root,
+        Err(err) if com_recover(&err) => return Ok(()),
+        Err(err) => return Err(err.into()),
+    };
+    let items = match root.FindAllBuildCache(TreeScope_Descendants, ctx.condition, ctx.request) {
+        Ok(items) => items,
+        Err(err) if com_recover(&err) => return Ok(()),
+        Err(err) => return Err(err.into()),
+    };
+    let dpi = GetDpiForWindow(h).max(96) as i32;
+    let mut window = RECT::default();
+    let _ = GetWindowRect(h, &mut window);
+    let window_width = window.right - window.left;
+    let visible = visible_screen_rect(h);
+    let clip = if popup {
+        to_urect(visible)
+    } else {
+        inset_scrollbars(to_urect(visible), dpi)
+    };
+    let length = items.Length().unwrap_or(0);
+    for i in 0..length {
+        if scan_budget_exhausted(*nodes, out.len(), ctx.started.elapsed().as_millis() as u64) {
+            break;
+        }
+        *nodes += 1;
+        let Ok(el) = items.GetElement(i) else {
+            continue;
+        };
+        if matches!(el.CachedIsOffscreen(), Ok(v) if v.as_bool())
+            || !matches!(el.CachedIsPassword(), Ok(v) if !v.as_bool())
+        {
+            continue;
+        }
+        if let Ok(class) = el.CachedClassName() {
+            if skip_class(&class.to_string()) {
+                continue;
+            }
+        }
+        if let Ok(id) = el.CachedAutomationId() {
+            if skip_automation_id(&id.to_string()) {
+                continue;
+            }
+        }
+        let (Ok(r), Ok(name), Ok(kind)) = (
+            el.CachedBoundingRectangle(),
+            el.CachedName(),
+            el.CachedControlType(),
+        ) else {
+            continue;
+        };
+        if !allowed_kind(kind) {
+            continue;
+        }
+        let raw = name.to_string();
+        if terms::user_content(&raw) {
+            continue;
+        }
+        let Some(key) = terms::resolve(&raw, ctx.state.lang) else {
+            continue;
+        };
+        if key.is_empty() || key.len() > 68 {
+            continue;
+        }
+        if [
+            UIA_TextControlTypeId,
+            UIA_CustomControlTypeId,
+            UIA_DataItemControlTypeId,
+        ]
+        .contains(&kind)
+            && terms::caption(&key).is_none()
+            && ctx.store.glossary_hit(&key).is_none()
+        {
+            continue;
+        }
+        if ctx.translations.len() >= 4096 {
+            ctx.translations.clear()
+        }
+        let Some(t) = ctx
+            .translations
+            .entry(key.clone())
+            .or_insert_with(|| ctx.store.translate(ctx.db, &key))
+            .clone()
+        else {
+            continue;
+        };
+        let (width, height) = (r.right - r.left, r.bottom - r.top);
+        if width < 18 * dpi / 96
+            || width > 980 * dpi / 96
+            || height < 11 * dpi / 96
+            || height > 280 * dpi / 96
+        {
+            continue;
+        }
+        if skip_overlay(kind.0, width, height, &key, dpi)
+            || crate::uia::numeric_value(&raw)
+            || crate::uia::skip_canvas_surface(
+                kind.0,
+                width,
+                height,
+                window.right - window.left,
+                window.bottom - window.top,
+            )
+        {
+            continue;
+        }
+        let (left, top, right, bottom) = text_band(kind.0, r.left, r.top, r.right, r.bottom, dpi);
+        let band = URect::new(left, top, right, bottom);
+        if skip_geometry(band, clip, dpi) {
+            continue;
+        }
+        let Some(clipped) = clip_rect(band, clip) else {
+            continue;
+        };
+        let placed = from_urect(clipped);
+        let role = role_for(
+            kind.0,
+            placed.right - placed.left,
+            placed.bottom - placed.top,
+            placed.left - window.left,
+            window_width,
+        );
+        out.push(Label {
+            rect: placed,
+            text: t,
+            source: key,
+            kind: kind.0,
+            role,
+        });
+        if out.len() >= LABEL_BUDGET {
+            break;
+        }
+    }
+    Ok(())
 }
 
 fn overlaps(a: RECT, b: RECT) -> bool {
@@ -269,6 +487,10 @@ impl Auto {
                 None,
                 windows::Win32::System::Com::CLSCTX_INPROC_SERVER,
             ) {
+                if let Ok(timeouts) = api.cast::<IUIAutomation2>() {
+                    let _ = timeouts.SetTransactionTimeout(1800);
+                    let _ = timeouts.SetConnectionTimeout(1800);
+                }
                 let mut translations = HashMap::new();
                 let mut tiles = Tiles::default();
                 let opt = crate::skin::fonts();
@@ -341,10 +563,20 @@ impl Auto {
                         }
                     }
                     let mut frame: Frame = vec![];
-                    let capture = crate::ocr::capture_window(h).ok().flatten();
-                    if let Some(surface) = capture {
+                    let popups = collect_popups(h);
+                    let popup_ids: Vec<isize> = popups.iter().map(|hwnd| hwnd.0 as isize).collect();
+                    let mut surfaces = vec![];
+                    if let Some(surface) = crate::ocr::capture_window(h).ok().flatten() {
+                        surfaces.push(surface);
+                    }
+                    for popup in &popups {
+                        if let Some(surface) = crate::ocr::capture_hwnd(*popup, h).ok().flatten() {
+                            surfaces.push(surface);
+                        }
+                    }
+                    if !surfaces.is_empty() {
                         let mut prepared = vec![];
-                        for label in rows.into_iter().take(220) {
+                        for label in rows.into_iter().take(LABEL_BUDGET) {
                             if GetForegroundWindow() != h {
                                 break;
                             }
@@ -375,9 +607,25 @@ impl Auto {
                                 x: r.left + width / 2,
                                 y: r.top + height / 2,
                             };
-                            if GetAncestor(WindowFromPoint(mid), GA_ROOT) != h {
+                            let hit = WindowFromPoint(mid);
+                            let root = GetAncestor(hit, GA_ROOT);
+                            if !belongs_to_host_or_popup(root.0 as isize, h.0 as isize, &popup_ids)
+                                && !belongs_to_host_or_popup(
+                                    hit.0 as isize,
+                                    h.0 as isize,
+                                    &popup_ids,
+                                )
+                            {
                                 continue;
                             }
+                            let Some(surface) = surfaces.iter().find(|surface| {
+                                mid.x >= surface.x
+                                    && mid.y >= surface.y
+                                    && mid.x < surface.x + surface.width
+                                    && mid.y < surface.y + surface.height
+                            }) else {
+                                continue;
+                            };
                             let cx = r.left - surface.x;
                             let cy = r.top - surface.y;
                             let Some(tile) = crop(
@@ -581,9 +829,8 @@ impl Auto {
             cbSize: std::mem::size_of::<GUITHREADINFO>() as u32,
             ..Default::default()
         };
-        let menu = GetGUIThreadInfo(0, &mut gui).is_ok()
-            && (gui.flags.0 & (GUI_INMENUMODE.0 | GUI_POPUPMENUMODE.0 | GUI_INMOVESIZE.0)) != 0;
-        let peek = peek || menu;
+        let moving = GetGUIThreadInfo(0, &mut gui).is_ok() && (gui.flags.0 & GUI_INMOVESIZE.0) != 0;
+        let peek = peek || moving;
         let dirty = DIRTY.swap(false, Ordering::Relaxed);
         if force || h != self.owner || bounds != self.area {
             self.clear();

@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.0] — 2026-12-25
+
+- GitHub Release `v1.1.0` ships `Rainy-Lens-Setup.exe` and `SHA256SUMS.txt`.
+- Publish with a `v*` tag or the Release workflow `workflow_dispatch` (`tag` defaults to `v1.1.0`).
+- UI Automation now batch-fetches Name, ControlType, BoundingRectangle, IsOffscreen, IsEnabled, IsPassword, AutomationId, and ClassName with `IUIAutomationCacheRequest`.
+- Active popup menus, dropdowns, flyouts, and floating tool panels of the foreground process are scanned with the host window and disappear when dismissed.
+- Transient COM errors, dead HWNDs, and huge trees recover through per-frame node and time budgets without leaking overlay state.
+- Overlay rectangles clip to the visible client area and skip offscreen, zero-area, scrollbar, numeric-input, and canvas/viewport surfaces.
+- Password fields, ComboBox/Edit/Spinner values, icon-only toolbar buttons, filenames, excluded processes, and Rainy Lens windows stay untouched.
+- The Mongolian UI lexicon and built-in captions expand across Office, browsers, communication, creative, video/audio, CAD/3D, developer tools, file/system utilities, security, and AI apps.
+- Label normalization strips accelerators, ellipses, trailing colons, shortcut suffixes, and menu chevrons without rewriting URLs, paths, or filenames.
+
 ## v1.0.0 production — 2026-12-25
 
 - GitHub Release `v1.0.0` ships `Rainy-Lens-Setup.exe` and `SHA256SUMS.txt`.

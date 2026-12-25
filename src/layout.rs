@@ -448,7 +448,10 @@ pub fn icon_only(kind: i32, width: i32, height: i32, english: &str, dpi: i32) ->
 }
 
 pub fn skip_overlay(kind: i32, width: i32, height: i32, english: &str, dpi: i32) -> bool {
-    value_control(kind) || icon_only(kind, width, height, english, dpi)
+    value_control(kind)
+        || icon_only(kind, width, height, english, dpi)
+        || crate::uia::numeric_value(english)
+        || crate::uia::skip_canvas_surface(kind, width, height, 0, 0)
 }
 
 pub fn text_band(
@@ -879,6 +882,10 @@ mod tests {
         assert!(!icon_only(KIND_BUTTON, 72, 22, "Copy", 96));
         assert!(!skip_overlay(KIND_BUTTON, 88, 22, "Format Painter", 96));
         assert!(!skip_overlay(50019, 54, 24, "Home", 96));
+        assert!(skip_overlay(KIND_EDIT, 64, 22, "12.5", 96));
+        assert!(skip_overlay(KIND_SPINNER, 48, 22, "100%", 96));
+        assert!(skip_overlay(50025, 900, 640, "Canvas", 96));
+        assert!(!skip_overlay(KIND_BUTTON, 96, 24, "Layers", 96));
     }
 
     #[test]

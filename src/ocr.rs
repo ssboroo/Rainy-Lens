@@ -193,24 +193,33 @@ pub struct Capture {
 /// One composited snapshot of the target window. PrintWindow keeps the overlay
 /// from contaminating samples; BitBlt is the fallback for classic GDI surfaces.
 pub unsafe fn capture_window(owner: HWND) -> Result<Option<Capture>> {
+    capture_hwnd(owner, owner)
+}
+
+/// Capture a host window or a related popup. The foreground window must still
+/// be `foreground` so a dismissed menu cannot paint a stale sample.
+pub unsafe fn capture_hwnd(hwnd: HWND, foreground: HWND) -> Result<Option<Capture>> {
+    if hwnd.is_invalid() || !IsWindow(hwnd).as_bool() || !IsWindowVisible(hwnd).as_bool() {
+        return Ok(None);
+    }
     let mut wr = RECT::default();
-    GetWindowRect(owner, &mut wr)?;
+    GetWindowRect(hwnd, &mut wr)?;
     let width = wr.right - wr.left;
     let height = wr.bottom - wr.top;
     if width < 10
         || height < 10
         || i64::from(width) * i64::from(height) > 10000000
-        || GetForegroundWindow() != owner
+        || GetForegroundWindow() != foreground
     {
         return Ok(None);
     }
     let bitmap = dib_bitmap(width, height)?;
     let window_dc = WindowDc {
-        hwnd: owner,
-        dc: GetWindowDC(owner),
+        hwnd,
+        dc: GetWindowDC(hwnd),
     };
     Ok(
-        copy_from_dc(window_dc.dc, &bitmap, 0, 0, width, height, Some(owner)).map(|pixels| {
+        copy_from_dc(window_dc.dc, &bitmap, 0, 0, width, height, Some(hwnd)).map(|pixels| {
             Capture {
                 x: wr.left,
                 y: wr.top,
