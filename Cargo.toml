@@ -3,6 +3,8 @@ name = "rainy-lens"
 version = "1.0.0"
 edition = "2021"
 publish = false
+license = "Apache-2.0"
+authors = ["Boroo Boldkhuu / ssboroo"]
 
 [dependencies]
 resvg = { version="0.44",default-features=false,features=["text","system-fonts"] }

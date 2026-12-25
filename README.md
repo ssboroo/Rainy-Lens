@@ -35,6 +35,8 @@ python beta/stage.py target/release/rainy-lens.exe - target/i686-pc-windows-msvc
 makensis beta/setup.nsi
 ```
 
+Signed release builds are documented in [docs/RELEASE.md](docs/RELEASE.md).
+
 ## Architecture
 
 The shipping product is the native host in `src/`. Long-term design notes remain in `docs/`. Capture uses UI Automation first and Windows OCR when enabled. Translation is dictionary-first. The optional CTranslate2 worker handles English sentences after the AI pack is installed.
@@ -45,8 +47,10 @@ Screen pixels stay in memory. Password fields are ignored. Network access is use
 
 ## Limits
 
-This release does not claim universal application or language coverage. See [docs/COVERAGE.md](docs/COVERAGE.md). Dictionary rows remain drafts until human review. The installer is unsigned until a code-signing certificate is provided. Linux, macOS and ARM64 are out of scope.
+This release does not claim universal application or language coverage. See [docs/COVERAGE.md](docs/COVERAGE.md). Dictionary rows remain drafts until human review. Linux, macOS and ARM64 are out of scope.
 
 ## License
 
-Project license is pending owner selection. Review dependency, model and dictionary licenses before redistribution.
+Copyright 2026 Boroo Boldkhuu / ssboroo.
+
+Rainy Lens is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Third-party dictionaries, the optional Argos Mongolian model, and crate dependencies keep their own licenses.

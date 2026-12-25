@@ -1,0 +1,55 @@
+import os
+import pathlib
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "beta"))
+
+import sign_windows
+import stage
+
+
+class AssetDiscovery(unittest.TestCase):
+    def test_finds_new_and_old_cargo_layouts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            exe = root / "release" / "rainy-lens.exe"
+            exe.parent.mkdir()
+            exe.write_bytes(b"MZ")
+            old = root / "release" / "build" / "rainy-lens-abc" / "out"
+            new = root / "release" / "build" / "rainy-lens" / "def" / "out"
+            old.mkdir(parents=True)
+            new.mkdir(parents=True)
+            (old / "welcome.bmp").write_bytes(b"old")
+            (new / "welcome.bmp").write_bytes(b"new")
+            found = stage.find_build_asset(exe, "welcome.bmp")
+            self.assertTrue(found.is_file())
+
+
+class Signing(unittest.TestCase):
+    def test_skips_without_certificate(self):
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("WINDOWS_CERT_PFX", None)
+            os.environ.pop("WINDOWS_CERT_PFX_BASE64", None)
+            self.assertFalse(sign_windows.configured())
+            self.assertFalse(sign_windows.sign_files(["missing.exe"]))
+
+
+class LicenseFiles(unittest.TestCase):
+    def test_apache_license_and_notice(self):
+        license_text = (ROOT / "LICENSE").read_text(encoding="utf-8")
+        notice = (ROOT / "NOTICE").read_text(encoding="utf-8")
+        cargo = (ROOT / "Cargo.toml").read_text(encoding="utf-8")
+        self.assertIn("Apache License", license_text)
+        self.assertIn("Version 2.0, January 2004", license_text)
+        self.assertIn("Boroo Boldkhuu / ssboroo", license_text)
+        self.assertIn("Copyright 2026 Boroo Boldkhuu / ssboroo", notice)
+        self.assertIn('license = "Apache-2.0"', cargo)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -30,13 +30,23 @@ jobs:
           if ($p.ExitCode -ne 0) { throw 'Pack lookup failed' }
       - run: rustup target add i686-pc-windows-msvc
       - run: cargo build --release --locked --target i686-pc-windows-msvc
+      - name: Sign application binaries
+        env:
+          WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: python scripts/sign_windows.py target/release/rainy-lens.exe target/i686-pc-windows-msvc/release/rainy-lens.exe
       - run: python beta/stage.py target/release/rainy-lens.exe - target/i686-pc-windows-msvc/release/rainy-lens.exe
       - name: Build installer and verify private install
+        env:
+          WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
         run: |
           $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
           if (!(Test-Path $nsis)) { choco install nsis -y --no-progress }
           & $nsis beta/setup.nsi
           if ($LASTEXITCODE) { throw 'NSIS failed' }
+          python scripts/sign_windows.py dist/Rainy-Lens-Setup.exe
+          if ($LASTEXITCODE) { throw 'Installer signing failed' }
           $dest = Join-Path $env:LOCALAPPDATA 'Programs/RainyLens'
           $p = Start-Process dist/Rainy-Lens-Setup.exe -ArgumentList '/S' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw 'Setup failed' }

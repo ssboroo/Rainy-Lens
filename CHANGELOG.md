@@ -2,6 +2,9 @@
 
 ## 1.0.0 — 2026-12-25
 
+- Licensed under Apache License 2.0. Copyright 2026 Boroo Boldkhuu / ssboroo.
+- Optional Authenticode signing for application binaries and the Windows installer.
+
 - Production Windows release of the offline UI translator.
 - Normalized UI labels: mnemonics (`&File`), trailing ellipsis/colon, shortcuts, casing and whitespace.
 - Glossary precedence, per-app exclusions, bounded AI cache, script detection and settings schema version 1 with atomic writes.
