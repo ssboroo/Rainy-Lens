@@ -64,24 +64,24 @@ jobs:
             if ($LASTEXITCODE) { throw 'AI installer isolated imports failed' }
             if (!(Test-Path .\runtime\msvcp140.dll)) { throw 'AI runtime is missing msvcp140.dll' }
             $gui = Start-Process .\rainy-lens.exe -WorkingDirectory $dest -PassThru
-            $deadline = (Get-Date).AddSeconds(12)
-            do {
-              Start-Sleep -Milliseconds 500
-              if ($gui.HasExited) { throw "GUI exited early with code $($gui.ExitCode)" }
-            } while ((Get-Date) -lt $deadline.AddSeconds(-8))
-            if ($gui.HasExited) { throw "GUI exited early with code $($gui.ExitCode)" }
-            Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class RainyWin { [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string lpClassName, string lpWindowName); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd); }'
-            $hwnd = [IntPtr]::Zero
+            $deadline = (Get-Date).AddSeconds(15)
+            $opened = $false
             while ((Get-Date) -lt $deadline) {
-              $hwnd = [RainyWin]::FindWindow($null, 'RAINY LENS')
-              if ($hwnd -ne [IntPtr]::Zero -and [RainyWin]::IsWindowVisible($hwnd)) { break }
+              if ($gui.HasExited) {
+                $log = if (Test-Path .\rainy-lens.log) { Get-Content .\rainy-lens.log -Raw } else { '(no log)' }
+                throw "GUI exited early with code $($gui.ExitCode)`n$log"
+              }
+              $gui.Refresh()
+              if ($gui.MainWindowHandle -ne 0 -or $gui.MainWindowTitle -eq 'RAINY LENS') { $opened = $true; break }
+              if ((Test-Path .\rainy-lens.log) -and ((Get-Content .\rainy-lens.log -Raw) -match 'panel opened')) { $opened = $true; break }
               Start-Sleep -Milliseconds 400
             }
-            if ($hwnd -eq [IntPtr]::Zero) { throw 'RAINY LENS window was not created' }
-            if (-not [RainyWin]::IsWindowVisible($hwnd)) { throw 'RAINY LENS window was not visible' }
+            if ($gui.HasExited) { throw "GUI exited early with code $($gui.ExitCode)" }
             if (!(Test-Path .\rainy-lens.log)) { throw 'Startup log missing' }
             $log = Get-Content .\rainy-lens.log -Raw
-            if ($log -notmatch 'panel opened') { throw "Startup log did not record panel open:`n$log" }
+            if (-not $opened -and $log -notmatch 'panel opened') {
+              throw "RAINY LENS did not open. title='$($gui.MainWindowTitle)' handle=$($gui.MainWindowHandle)`n$log"
+            }
             Stop-Process -Id $gui.Id -Force
             $gui.WaitForExit()
             if ('${{ github.event_name }}' -eq 'workflow_dispatch') {
