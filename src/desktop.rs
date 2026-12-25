@@ -181,9 +181,11 @@ unsafe fn popup(point: POINT, text: &str) -> Result<Popup> {
         0,
         w!("Segoe UI"),
     );
-    if !font.is_invalid() {
-        SendMessageW(window, WM_SETFONT, WPARAM(font.0 as usize), LPARAM(1));
+    if font.is_invalid() {
+        let _ = DestroyWindow(window);
+        return Err("Popup font unavailable".into());
     }
+    SendMessageW(window, WM_SETFONT, WPARAM(font.0 as usize), LPARAM(1));
     let _ = ShowWindow(window, SW_SHOWNOACTIVATE);
     Ok(Popup(window, font))
 }

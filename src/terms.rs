@@ -31,7 +31,7 @@ pub fn caption(label: &str) -> Option<&'static str> {
         "cut" => "Хайчлах",
         "copy" => "Хуулах",
         "format painter" => "Формат хуулах",
-        "clipboard" => "Түр сан",
+        "clipboard" => "Санах ой",
         "font" => "Фонт",
         "font size" => "Үсгийн хэмжээ",
         "bold" => "Тод",
@@ -39,7 +39,7 @@ pub fn caption(label: &str) -> Option<&'static str> {
         "underline" => "Доогуур зураас",
         "paragraph" => "Догол мөр",
         "styles" => "Загварууд",
-        "editing" => "Засвар",
+        "editing" => "Засах",
         "find" => "Хайх",
         "replace" => "Солих",
         "select" => "Сонгох",
@@ -61,7 +61,12 @@ pub fn caption(label: &str) -> Option<&'static str> {
         "page break" => "Хуудас таслах",
         "pages" => "Хуудас",
         "table" => "Хүснэгт",
-        "tables" => "Хүснэгтүүд",
+        "tables" => "Хүснэгт",
+        "slides" => "Слайд",
+        "illustrations" => "Зураглал",
+        "alignment" => "Тэгшлэлт",
+        "number" => "Тоо",
+        "cells" => "Нүд",
         "pictures" => "Зураг",
         "shapes" => "Дүрс",
         "icons" => "Тэмдэг",
@@ -404,6 +409,19 @@ mod tests {
     #[test]
     fn word_ribbon() {
         for text in "File|Home|Insert|Draw|Design|Layout|References|Mailings|Review|View|Help|Share|Themes|Colors|Fonts|Effects|Set as Default|Paragraph Spacing|Watermark|Page Color|Page Borders|Document Formatting|Page Background".split('|'){assert!(caption(&text.to_ascii_lowercase()).is_some())}
+        assert_eq!(caption("file"), Some("Файл"));
+        assert_eq!(caption("clipboard"), Some("Санах ой"));
+        assert_eq!(caption("font"), Some("Фонт"));
+        assert_eq!(caption("paragraph"), Some("Догол мөр"));
+        assert_eq!(caption("styles"), Some("Загварууд"));
+        assert_eq!(caption("editing"), Some("Засах"));
+        assert_eq!(caption("undo"), Some("Буцаах"));
+        assert_eq!(caption("slides"), Some("Слайд"));
+        assert_eq!(caption("tables"), Some("Хүснэгт"));
+        assert_eq!(caption("illustrations"), Some("Зураглал"));
+        assert_eq!(caption("alignment"), Some("Тэгшлэлт"));
+        assert_eq!(caption("number"), Some("Тоо"));
+        assert_eq!(caption("cells"), Some("Нүд"));
         assert_eq!(caption("share"), Some("Хуваалцах"));
         assert_eq!(caption("my document"), None);
         for text in "Blank document|Recent|Name|More|Pinned|Date modified|Shared with me|Templates|Account|Feedback|Options|Save a Copy"

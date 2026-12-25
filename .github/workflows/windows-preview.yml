@@ -93,11 +93,12 @@ jobs:
             Get-Process rainy-lens -ErrorAction SilentlyContinue | Stop-Process -Force
             Start-Process "$dest/Uninstall.exe" -ArgumentList '/S' -Wait
           }
-          Get-FileHash dist/Rainy-Lens-Setup.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  Rainy-Lens-Setup.exe" } | Set-Content dist/SHA256SUMS
+          Get-FileHash dist/Rainy-Lens-Setup.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  Rainy-Lens-Setup.exe" } | Set-Content dist/SHA256SUMS.txt
+          Copy-Item dist/SHA256SUMS.txt dist/SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: rainy-lens-windows-setup
           path: |
             dist/Rainy-Lens-Setup.exe
-            dist/SHA256SUMS
+            dist/SHA256SUMS.txt
           if-no-files-found: error

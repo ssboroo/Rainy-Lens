@@ -191,5 +191,14 @@ mod tests {
         );
         assert_eq!(crate::terms::caption("more"), Some("Бусад"));
         assert_eq!(crate::terms::caption("name"), Some("Нэр"));
+        assert_eq!(crate::terms::caption("file"), Some("Файл"));
+        assert_eq!(crate::terms::caption("clipboard"), Some("Санах ой"));
+        assert_eq!(crate::terms::caption("editing"), Some("Засах"));
+        assert_eq!(crate::terms::caption("slides"), Some("Слайд"));
+        assert_eq!(crate::terms::caption("tables"), Some("Хүснэгт"));
+        assert_eq!(crate::terms::caption("illustrations"), Some("Зураглал"));
+        assert_eq!(crate::terms::caption("alignment"), Some("Тэгшлэлт"));
+        assert_eq!(crate::terms::caption("number"), Some("Тоо"));
+        assert_eq!(crate::terms::caption("cells"), Some("Нүд"));
     }
 }

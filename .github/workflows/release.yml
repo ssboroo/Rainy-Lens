@@ -1,0 +1,139 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag
+        required: true
+        default: v1.0.0
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Resolve release tag
+        id: tag
+        shell: pwsh
+        run: |
+          $tag = '${{ github.event.inputs.tag }}'
+          if (-not $tag) { $tag = '${{ github.ref_name }}' }
+          if (-not $tag) { $tag = 'v1.0.0' }
+          if ($tag -notmatch '^v[0-9]') { throw "Release tag must look like v1.0.0, got '$tag'" }
+          echo "name=$tag" >> $env:GITHUB_OUTPUT
+      - run: rustup component add rustfmt clippy
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: python -m unittest discover -s scripts -p 'test_*.py'
+      - run: python scripts/build_pack.py --drafts
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - run: |
+          $p = Start-Process target/release/rainy-lens.exe -ArgumentList 'dist/lexicon.sqlite3','File' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Pack lookup failed' }
+      - run: rustup target add i686-pc-windows-msvc
+      - run: cargo build --release --locked --target i686-pc-windows-msvc
+      - name: Check self-contained PE imports
+        run: python scripts/check_imports.py target/release/rainy-lens.exe target/i686-pc-windows-msvc/release/rainy-lens.exe
+      - name: Sign application binaries
+        env:
+          WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: python scripts/sign_windows.py target/release/rainy-lens.exe target/i686-pc-windows-msvc/release/rainy-lens.exe
+      - run: python beta/stage.py target/release/rainy-lens.exe - target/i686-pc-windows-msvc/release/rainy-lens.exe
+      - name: Build installer and verify private install
+        env:
+          WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (!(Test-Path $nsis)) { choco install nsis -y --no-progress }
+          & $nsis beta/setup.nsi
+          if ($LASTEXITCODE) { throw 'NSIS failed' }
+          python scripts/sign_windows.py dist/Rainy-Lens-Setup.exe
+          if ($LASTEXITCODE) { throw 'Installer signing failed' }
+          $dest = Join-Path $env:LOCALAPPDATA 'Programs/RainyLens'
+          $p = Start-Process dist/Rainy-Lens-Setup.exe -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Setup failed' }
+          Push-Location $dest
+          try {
+            python "$env:GITHUB_WORKSPACE/scripts/check_imports.py" .\rainy-lens.exe
+            if ($LASTEXITCODE) { throw 'Installed binary imports unbundled DLLs' }
+            $p = Start-Process .\rainy-lens.exe -ArgumentList 'lexicon.sqlite3','Save' -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw 'Installed lookup failed' }
+            & .\runtime\python.exe -I -c "import ssl, hashlib, zipfile"
+            if ($LASTEXITCODE) { throw 'Python runtime failed' }
+            & .\runtime\python.exe -I -u .\install_ai.py --check-imports
+            if ($LASTEXITCODE) { throw 'AI installer isolated imports failed' }
+            if (!(Test-Path .\runtime\msvcp140.dll)) { throw 'AI runtime is missing msvcp140.dll' }
+            $gui = Start-Process .\rainy-lens.exe -WorkingDirectory $dest -PassThru
+            $deadline = (Get-Date).AddSeconds(15)
+            $opened = $false
+            while ((Get-Date) -lt $deadline) {
+              if ($gui.HasExited) {
+                $log = if (Test-Path .\rainy-lens.log) { Get-Content .\rainy-lens.log -Raw } else { '(no log)' }
+                throw "GUI exited early with code $($gui.ExitCode)`n$log"
+              }
+              $gui.Refresh()
+              if ($gui.MainWindowHandle -ne 0 -or $gui.MainWindowTitle -eq 'RAINY LENS') { $opened = $true; break }
+              if ((Test-Path .\rainy-lens.log) -and ((Get-Content .\rainy-lens.log -Raw) -match 'panel opened')) { $opened = $true; break }
+              Start-Sleep -Milliseconds 400
+            }
+            if ($gui.HasExited) { throw "GUI exited early with code $($gui.ExitCode)" }
+            if (!(Test-Path .\rainy-lens.log)) { throw 'Startup log missing' }
+            $log = Get-Content .\rainy-lens.log -Raw
+            if (-not $opened -and $log -notmatch 'panel opened') {
+              throw "RAINY LENS did not open. title='$($gui.MainWindowTitle)' handle=$($gui.MainWindowHandle)`n$log"
+            }
+            Stop-Process -Id $gui.Id -Force
+            $gui.WaitForExit()
+          } finally {
+            Pop-Location
+            Get-Process rainy-lens -ErrorAction SilentlyContinue | Stop-Process -Force
+            Start-Process "$dest/Uninstall.exe" -ArgumentList '/S' -Wait
+          }
+          if (Test-Path $dest) { throw 'Uninstall left the install directory behind' }
+          Get-FileHash dist/Rainy-Lens-Setup.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  Rainy-Lens-Setup.exe" } | Set-Content dist/SHA256SUMS.txt
+          Copy-Item dist/SHA256SUMS.txt dist/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rainy-lens-windows-setup
+          path: |
+            dist/Rainy-Lens-Setup.exe
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.tag.outputs.name }}
+        shell: pwsh
+        run: |
+          $notes = @"
+          Rainy Lens $($env:RELEASE_TAG.TrimStart('v')) production release.
+
+          Native Windows offline UI translator. Overlays Mongolian labels on menus, buttons, and dialogs without changing the original application.
+
+          Install Rainy-Lens-Setup.exe on Windows 10/11. Verify the download with SHA256SUMS.txt.
+
+          RAINY STUDIO · business@rainy.studio · 90220101
+          "@
+          $notes | Set-Content -Encoding utf8 dist/RELEASE_NOTES.txt
+          gh release view $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:RELEASE_TAG dist/Rainy-Lens-Setup.exe dist/SHA256SUMS.txt --clobber --repo $env:GITHUB_REPOSITORY
+            if ($LASTEXITCODE) { throw 'Failed to update release assets' }
+            gh release edit $env:RELEASE_TAG --title "Rainy Lens $($env:RELEASE_TAG.TrimStart('v'))" --notes-file dist/RELEASE_NOTES.txt --repo $env:GITHUB_REPOSITORY
+            if ($LASTEXITCODE) { throw 'Failed to update release notes' }
+          } else {
+            gh release create $env:RELEASE_TAG dist/Rainy-Lens-Setup.exe dist/SHA256SUMS.txt --title "Rainy Lens $($env:RELEASE_TAG.TrimStart('v'))" --notes-file dist/RELEASE_NOTES.txt --target $env:GITHUB_SHA --repo $env:GITHUB_REPOSITORY
+            if ($LASTEXITCODE) { throw 'Failed to create GitHub Release' }
+          }

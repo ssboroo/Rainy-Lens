@@ -4,7 +4,9 @@
 
 Rainy Lens is a native Windows offline UI translator. It overlays Mongolian labels on menus, buttons and dialogs without changing the original application. English is the primary source language. Russian, Chinese, Japanese and Korean use script detection plus a common-menu glossary.
 
-**Windows 1.0.0** · [Монгол заавар / installation](PREVIEW.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Coverage](docs/COVERAGE.md)
+**Windows 1.0.0 production** · [Монгол заавар / installation](PREVIEW.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Coverage](docs/COVERAGE.md) · [Release](docs/RELEASE.md)
+
+Download `Rainy-Lens-Setup.exe` from the GitHub Release `v1.0.0` and verify it with `SHA256SUMS.txt`.
 
 The per-user installer selects an x86 or x64 core. Auto places dictionary labels over recognized controls. Hover and Region keep pointer lookup. Optional OCR and an optional English AI pack stay local. Settings persist in `settings.txt`. Glossary corrections live in `glossary.txt`, excluded apps in `exclude.txt`, and AI results in a bounded `cache.txt`.
 
@@ -35,7 +37,7 @@ python beta/stage.py target/release/rainy-lens.exe - target/i686-pc-windows-msvc
 makensis beta/setup.nsi
 ```
 
-Signed release builds are documented in [docs/RELEASE.md](docs/RELEASE.md).
+Signed production builds and the `v1.0.0` GitHub Release process are documented in [docs/RELEASE.md](docs/RELEASE.md).
 
 ## Architecture
 

@@ -97,7 +97,7 @@ FunctionEnd
 Section "Uninstall"
  Delete "$INSTDIR\rainy-lens.exe"
  IfFileExists "$INSTDIR\rainy-lens.exe" 0 closed
- MessageBox MB_OK "Close Rainy Lens with Ctrl+Alt+Q first."
+ MessageBox MB_OK "Эхлээд Rainy Lens-ийг Ctrl+Alt+Q дарж хаана уу."
  Abort
  closed:
  Delete "$DESKTOP\Rainy Lens.lnk"

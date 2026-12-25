@@ -62,6 +62,108 @@ unsafe fn recognize(
     };
     decode(data, width, height, engine)
 }
+struct DibBitmap {
+    handle: HBITMAP,
+    bits: *mut core::ffi::c_void,
+}
+
+impl Drop for DibBitmap {
+    fn drop(&mut self) {
+        unsafe {
+            if !self.handle.is_invalid() {
+                let _ = DeleteObject(self.handle);
+            }
+        }
+    }
+}
+
+struct MemoryDc {
+    dc: HDC,
+    previous: HGDIOBJ,
+}
+
+impl Drop for MemoryDc {
+    fn drop(&mut self) {
+        unsafe {
+            if !self.dc.is_invalid() {
+                if !self.previous.is_invalid() {
+                    let _ = SelectObject(self.dc, self.previous);
+                }
+                let _ = DeleteDC(self.dc);
+            }
+        }
+    }
+}
+
+struct WindowDc {
+    hwnd: HWND,
+    dc: HDC,
+}
+
+impl Drop for WindowDc {
+    fn drop(&mut self) {
+        unsafe {
+            if !self.dc.is_invalid() {
+                ReleaseDC(self.hwnd, self.dc);
+            }
+        }
+    }
+}
+
+unsafe fn dib_bitmap(width: i32, height: i32) -> Result<DibBitmap> {
+    let mut info = BITMAPINFO::default();
+    info.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+    info.bmiHeader.biWidth = width;
+    info.bmiHeader.biHeight = -height;
+    info.bmiHeader.biPlanes = 1;
+    info.bmiHeader.biBitCount = 32;
+    let mut bits = std::ptr::null_mut();
+    let handle = CreateDIBSection(None, &info, DIB_RGB_COLORS, &mut bits, None, 0)?;
+    Ok(DibBitmap { handle, bits })
+}
+
+unsafe fn copy_from_dc(
+    source: HDC,
+    bitmap: &DibBitmap,
+    x: i32,
+    y: i32,
+    width: i32,
+    height: i32,
+    print_window: Option<HWND>,
+) -> Option<Vec<u8>> {
+    if source.is_invalid() || bitmap.handle.is_invalid() || bitmap.bits.is_null() {
+        return None;
+    }
+    let mem = CreateCompatibleDC(source);
+    if mem.is_invalid() {
+        return None;
+    }
+    let previous = SelectObject(mem, bitmap.handle);
+    let selected = MemoryDc { dc: mem, previous };
+    if previous.is_invalid() {
+        return None;
+    }
+    let copied = if let Some(owner) = print_window {
+        let printed = windows::Win32::Storage::Xps::PrintWindow(
+            owner,
+            selected.dc,
+            windows::Win32::Storage::Xps::PRINT_WINDOW_FLAGS(2),
+        );
+        printed.as_bool() || BitBlt(selected.dc, 0, 0, width, height, source, 0, 0, SRCCOPY).is_ok()
+    } else {
+        BitBlt(selected.dc, 0, 0, width, height, source, x, y, SRCCOPY).is_ok()
+    };
+    let _ = GdiFlush();
+    if !copied {
+        return None;
+    }
+    // Top-down 32bpp DIB rows are DWORD aligned without padding.
+    Some(
+        std::slice::from_raw_parts(bitmap.bits.cast::<u8>(), (width * height * 4) as usize)
+            .to_vec(),
+    )
+}
+
 pub unsafe fn pixels(
     owner: HWND,
     x: i32,
@@ -72,34 +174,12 @@ pub unsafe fn pixels(
     if width <= 0 || height <= 0 || i64::from(width) * i64::from(height) > 10000000 {
         return Ok(None);
     }
-    let mut info = BITMAPINFO::default();
-    info.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
-    info.bmiHeader.biWidth = width;
-    info.bmiHeader.biHeight = -height;
-    info.bmiHeader.biPlanes = 1;
-    info.bmiHeader.biBitCount = 32;
-    let mut ptr = std::ptr::null_mut();
-    let bitmap = CreateDIBSection(None, &info, DIB_RGB_COLORS, &mut ptr, None, 0)?;
-    let dc = GetDC(owner);
-    if dc.is_invalid() {
-        let _ = DeleteObject(bitmap);
-        return Ok(None);
-    }
-    let mem = CreateCompatibleDC(dc);
-    let old = SelectObject(mem, bitmap);
-    let copied = BitBlt(mem, 0, 0, width, height, dc, x, y, SRCCOPY);
-    let _ = GdiFlush();
-    let _ = SelectObject(mem, old);
-    let _ = DeleteDC(mem);
-    ReleaseDC(owner, dc);
-    let pixels = if copied.is_ok() && !ptr.is_null() && !old.is_invalid() {
-        // Top-down 32bpp DIB rows are DWORD aligned without padding.
-        Some(std::slice::from_raw_parts(ptr.cast::<u8>(), (width * height * 4) as usize).to_vec())
-    } else {
-        None
+    let bitmap = dib_bitmap(width, height)?;
+    let dc = WindowDc {
+        hwnd: owner,
+        dc: GetDC(owner),
     };
-    let _ = DeleteObject(bitmap);
-    Ok(pixels)
+    Ok(copy_from_dc(dc.dc, &bitmap, x, y, width, height, None))
 }
 
 pub struct Capture {
@@ -124,48 +204,22 @@ pub unsafe fn capture_window(owner: HWND) -> Result<Option<Capture>> {
     {
         return Ok(None);
     }
-    let mut info = BITMAPINFO::default();
-    info.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
-    info.bmiHeader.biWidth = width;
-    info.bmiHeader.biHeight = -height;
-    info.bmiHeader.biPlanes = 1;
-    info.bmiHeader.biBitCount = 32;
-    let mut ptr = std::ptr::null_mut();
-    let bitmap = CreateDIBSection(None, &info, DIB_RGB_COLORS, &mut ptr, None, 0)?;
-    let window_dc = GetWindowDC(owner);
-    if window_dc.is_invalid() {
-        let _ = DeleteObject(bitmap);
-        return Ok(None);
-    }
-    let mem = CreateCompatibleDC(window_dc);
-    let old = SelectObject(mem, bitmap);
-    let printed = windows::Win32::Storage::Xps::PrintWindow(
-        owner,
-        mem,
-        windows::Win32::Storage::Xps::PRINT_WINDOW_FLAGS(2),
-    );
-    let copied = if printed.as_bool() {
-        true
-    } else {
-        BitBlt(mem, 0, 0, width, height, window_dc, 0, 0, SRCCOPY).is_ok()
+    let bitmap = dib_bitmap(width, height)?;
+    let window_dc = WindowDc {
+        hwnd: owner,
+        dc: GetWindowDC(owner),
     };
-    let _ = GdiFlush();
-    let _ = SelectObject(mem, old);
-    let _ = DeleteDC(mem);
-    ReleaseDC(owner, window_dc);
-    let pixels = if copied && !ptr.is_null() && !old.is_invalid() {
-        Some(std::slice::from_raw_parts(ptr.cast::<u8>(), (width * height * 4) as usize).to_vec())
-    } else {
-        None
-    };
-    let _ = DeleteObject(bitmap);
-    Ok(pixels.map(|pixels| Capture {
-        x: wr.left,
-        y: wr.top,
-        width,
-        height,
-        pixels,
-    }))
+    Ok(
+        copy_from_dc(window_dc.dc, &bitmap, 0, 0, width, height, Some(owner)).map(|pixels| {
+            Capture {
+                x: wr.left,
+                y: wr.top,
+                width,
+                height,
+                pixels,
+            }
+        }),
+    )
 }
 fn decode(
     mut bytes: Vec<u8>,
