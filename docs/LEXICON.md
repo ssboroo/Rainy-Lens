@@ -3,28 +3,32 @@ Initial editorial seed: 93 English–Mongolian entries in dictionaries/en-mn/see
 
 ## Scheduled collection
 
-The GitHub Actions workflow runs daily at 02:17 UTC (10:17 in Ulaanbaatar)
-and on manual dispatch. Each successful run imports **at most 100** new
-unique contextual drafts, never overwriting an existing translation. The
+The GitHub Actions workflow runs every four hours (00:17, 04:17, 08:17, 12:17, 16:17, 20:17
+in Ulaanbaatar) and on manual dispatch. A committed daily budget limits
+automatically accepted new unique contextual drafts to **10,000 per
+Ulaanbaatar calendar day** across scheduled and manual runs. Output files
+contain at most 100 entries each; existing translations are never overwritten. The
 existing 300,000-entry ceiling is still enforced. Data sources in
 `dictionaries/sources.json` require a reviewed license and pinned revision;
 the LibreOffice translation source remains blocked pending license review.
 
-Approved localization inputs take priority. The remaining batch can contain
+Approved localization inputs take priority. The remaining budget can contain
 CC0 Wikidata **reference labels**, not reviewed application UI translations.
-The reference collector requests at most ten small pages, retrieves at most
+The reference collector requests at most ten small pages and accepts at most 100 reference candidates per run, retrieves at most
 50 entity IDs at a time, and stores each accepted entity's revision. Its
 continuation cursor advances only with a successful collection and is committed
 with any new rows. On API failure it retains the previous cursor, does not
 import a partial reference batch, and reports failure. Duplicate-only and
 end-of-source batches are valid; the workflow does not invent entries to
-reach 100. A failed push leaves the former main-branch cursor unchanged.
+reach 100. A failed push leaves the main-branch cursor and daily budget unchanged.
+The workflow checks out current main within its serialized collection job so
+queued runs cannot reuse a stale budget.
 
 The report artifact includes before/new/total unique, remaining, duplicates,
-conflicts, rejected, reviewed, draft, reference and non-reference counts.
+conflicts, rejected, reviewed, draft, reference and non-reference counts, batch count/size and the daily budget.
 Non-reference is not the same as reviewed UI coverage (it includes CLDR and
 other data). After all available source pages have been exhausted, additional
-growth requires new reviewed-license sources. No guarantee of 100 additions
+growth requires new reviewed-license sources. No guarantee of 10,000 additions
 per day or commercial suitability of unreviewed translations is implied.
 
 Run regression tests locally with

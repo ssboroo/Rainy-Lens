@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 
 import wikidata_mn as wd
+import lexicon_budget as budget
 
 def row(n):
     return dict(source=f"Fixture {n}", target=f"Туршилт {n}", domain="interface",
@@ -33,6 +34,31 @@ class Batch(unittest.TestCase):
             self.assertEqual((second["new_unique"], second["total_unique"]), (27,128))
             self.assertEqual(second["reviewed"],0)
             self.assertEqual(json.loads(subprocess.check_output(cmd))["new_unique"],0)
+
+    def test_daily_10k_cap_and_hundred_row_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            directory = root/"dict"
+            directory.mkdir()
+            file = root/"input.jsonl"
+            file.write_text("".join(json.dumps(row(i))+"\n" for i in range(10_200)))
+            ledger = root/"budget.json"
+            day = "2026-12-25"
+            budget.advance(ledger,day,25)
+            limit = budget.DAILY_LIMIT-budget.read(ledger,day)
+            cmd = [sys.executable, str(wd.ROOT/"scripts/merge_lexicon.py"), str(file),
+                   "--directory",str(directory),"--max-new",str(limit),"--batch-size","100","--write"]
+            result=json.loads(subprocess.check_output(cmd))
+            self.assertEqual(result["new_unique"],9_975)
+            self.assertEqual(result["batches"],100)
+            sizes=[len(f.read_text().splitlines()) for f in directory.glob("*.jsonl")]
+            self.assertEqual(sum(sizes),9_975)
+            self.assertEqual(max(sizes),100)
+            self.assertEqual(budget.advance(ledger,day,result["new_unique"]),10_000)
+            self.assertEqual(budget.read(ledger,day),10_000)
+            with self.assertRaises(ValueError):
+                budget.advance(ledger,day,1)
+            self.assertEqual(budget.read(ledger,"2026-12-26"),0)
 
     def test_pagination_dedup_limit_restart(self):
         calls = []

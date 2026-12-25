@@ -38,7 +38,10 @@ def main():
     parser.add_argument("--directory", type=pathlib.Path, default=ROOT / "dictionaries/en-mn")
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--max-new", type=int, default=TARGET, help="Maximum accepted entries in this run")
+    parser.add_argument("--batch-size", type=int, default=2500, help="Maximum entries per output JSONL file")
     args = parser.parse_args()
+    if not 1 <= args.batch_size <= TARGET:
+        parser.error("--batch-size must be between 1 and 300000")
     if not 0 <= args.max_new <= TARGET:
         parser.error("--max-new must be between 0 and 300000")
     existing = {}
@@ -79,13 +82,13 @@ def main():
             sources.add(k[0])
     if args.write and added:
         args.directory.mkdir(parents=True, exist_ok=True)
-    for offset in range(0, len(added) if args.write else 0, 2500):
+    for offset in range(0, len(added) if args.write else 0, args.batch_size):
         index = 1
         while (args.directory / f"import-{index:05d}.jsonl").exists():
             index += 1
         destination = args.directory / f"import-{index:05d}.jsonl"
         with destination.open("x", encoding="utf-8") as stream:
-            for row in added[offset:offset+2500]:
+            for row in added[offset:offset+args.batch_size]:
                 stream.write(json.dumps(row, ensure_ascii=False) + "\n")
     reviewed = sum(r.get("status") == "reviewed" for r in existing.values())
     by_domain = {}
@@ -98,6 +101,7 @@ def main():
         "total_unique": len(existing), "target": TARGET,
         "remaining": max(0, TARGET-len(existing)), "duplicates": duplicates,
         "conflicts": conflicts, "rejected": rejected,
+        "batch_size": args.batch_size, "batches": (len(added)+args.batch_size-1)//args.batch_size,
         "written": bool(args.write and added)}, indent=2))
 
 if __name__ == "__main__":
