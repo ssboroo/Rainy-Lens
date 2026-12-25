@@ -70,15 +70,7 @@ jobs:
               if ($gui.HasExited) { throw "GUI exited early with code $($gui.ExitCode)" }
             } while ((Get-Date) -lt $deadline.AddSeconds(-8))
             if ($gui.HasExited) { throw "GUI exited early with code $($gui.ExitCode)" }
-            Add-Type @"
-using System;
-using System.Runtime.InteropServices;
-public class RainyWin {
-  [DllImport("user32.dll", CharSet=CharSet.Unicode)]
-  public static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
-  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
-}
-"@
+            Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class RainyWin { [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string lpClassName, string lpWindowName); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd); }'
             $hwnd = [IntPtr]::Zero
             while ((Get-Date) -lt $deadline) {
               $hwnd = [RainyWin]::FindWindow($null, 'RAINY LENS')
