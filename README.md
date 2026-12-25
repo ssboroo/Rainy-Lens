@@ -4,7 +4,7 @@
 
 Rainy Lens is a native Windows offline UI translator. It places click-through Mongolian labels directly over menus, ribbons, buttons, tabs, and dialogs so apps feel naturally localized without modifying or injecting into the target program. English is the primary source language, with script detection and common-menu glossary support for Russian, Chinese, Japanese, and Korean.
 
-**Windows 1.1.0 production** · [Download v1.1.0 Installer](https://github.com/ssboroo/Rainy-Lens/releases/latest) · [Монгол заавар / Install Guide](PREVIEW.md) · [Changelog](CHANGELOG.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Coverage](docs/COVERAGE.md) · [Release & Signing](docs/RELEASE.md)
+**Windows 1.2.0 production** · [Download v1.2.0 Installer](https://github.com/ssboroo/Rainy-Lens/releases/latest) · [Монгол заавар / Install Guide](PREVIEW.md) · [Changelog](CHANGELOG.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Coverage](docs/COVERAGE.md) · [Release & Signing](docs/RELEASE.md)
 
 RAINY STUDIO · business@rainy.studio · 90220101
 
@@ -28,6 +28,7 @@ RAINY STUDIO · business@rainy.studio · 90220101
 - **Consistent typography:** Keeps neighboring Ribbon tabs and toolbar controls at a uniform, readable font size and deduplicates split-button overlays.
 - **Offline-first translation:** Normalizes mnemonics (`&File`), trailing `...`/`:`, shortcuts, casing, and whitespace. Resolves in strict precedence: `glossary.txt` → built-in UI captions (including Microsoft Office & Windows UI) → SQLite lexicon → bounded `cache.txt` / optional local CTranslate2 AI pack.
 - **Multiple modes & quick peek:** Supports **Auto**, **Hover**, and **Region** modes plus optional Windows OCR. Hold `Ctrl+Alt+O` anytime to temporarily hide overlays and view the original UI.
+- **3-day free trial and online license:** First launch starts a 3-day trial after a one-time internet check. Activate a `RAINY-XXXX-XXXX-XXXX` key from **Лиценз / Идэвхжүүлэх...**. An active license keeps working offline for 14 days after the last successful check. CLI lookup (`rainy-lens dist/lexicon.sqlite3 File`) stays available offline without a license.
 
 ## Configuration Files
 
@@ -73,7 +74,8 @@ Automated GitHub Releases (`.github/workflows/release.yml`) and optional Authent
 
 - Screen pixels stay strictly in memory for single-frame color sampling and optional local OCR.
 - Password fields are never read or translated.
-- Network access is used **only** if you choose to download the optional local AI pack.
+- Network access is used to start or refresh the 3-day trial, activate or verify a license key, and optionally download the local AI pack.
+- The license server receives only a hashed machine fingerprint and, when you activate, the license key. Screen text, screenshots, glossary entries, and UI Automation names are never sent.
 - Diagnostic logs store status events only, never captured screen text.
 
 ## Limits

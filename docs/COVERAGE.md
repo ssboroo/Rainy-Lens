@@ -1,6 +1,6 @@
 # Rainy Lens coverage matrix
 
-This matrix describes Rainy Lens 1.1.0. It is not a claim of universal application or language support.
+This matrix describes Rainy Lens 1.2.0. It is not a claim of universal application or language support.
 
 | Surface | Status | Notes |
 |---|---|---|
@@ -22,7 +22,7 @@ This matrix describes Rainy Lens 1.1.0. It is not a claim of universal applicati
 
 ## Desktop software categories
 
-Rainy Lens 1.1.0 expands captions and lexicon rows for common menus, panels, toolbars, settings, and dialogs in these categories. Coverage is dictionary-first and depends on the app exposing UI Automation names.
+Rainy Lens 1.2.0 expands captions and lexicon rows for common menus, panels, toolbars, settings, and dialogs in these categories. Coverage is dictionary-first and depends on the app exposing UI Automation names.
 
 | Category | Representative apps |
 |---|---|

@@ -809,6 +809,7 @@ impl Auto {
         let excluded =
             crate::profile::process_name(h).is_some_and(|exe| panels.store.excluded(&exe));
         if crate::settings::locked()
+            || !panels.license.allowed()
             || !s.power
             || s.mode != 0
             || h.is_invalid()

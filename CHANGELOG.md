@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.2.0] — 2026-12-25
+
+- GitHub Release `v1.2.0` ships `Rainy-Lens-Setup.exe` and `SHA256SUMS.txt`.
+- Publish with a `v*` tag or the Release workflow `workflow_dispatch` (`tag` defaults to `v1.2.0`).
+- First launch starts a 3-day free trial after a one-time online check. The trial token is stored in `%LOCALAPPDATA%\RainyLens\license.json`, outside the install folder, so uninstall or reinstall does not reset it.
+- Activate, verify, or deactivate a `RAINY-XXXX-XXXX-XXXX` key from the tray and gear menu item **Лиценз / Идэвхжүүлэх...**. RainyDive keys are rejected.
+- License responses are verified with the embedded Ed25519 public key. Offline use continues through the signed grace window: the trial until it expires, and an active license for 14 days after the last successful check.
+- Clock rollback beyond five minutes requires an online refresh. Expired, revoked, or unverified first-run states pause Auto, Hover, Region, OCR, and AI overlays and prompt for a license.
+- CLI lookup (`rainy-lens dist/lexicon.sqlite3 File`) stays offline and does not require a license.
+- The license server receives only the hashed machine fingerprint and license key, never screen text or screenshots.
+
 ## [1.1.0] — 2026-12-25
 
 - GitHub Release `v1.1.0` ships `Rainy-Lens-Setup.exe` and `SHA256SUMS.txt`.

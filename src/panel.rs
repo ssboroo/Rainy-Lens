@@ -35,6 +35,7 @@ pub struct Panels {
     scale: f32,
     pub(crate) opt: resvg::usvg::Options<'static>,
     region: Option<RECT>,
+    pub license: crate::license::Service,
 }
 
 pub(crate) unsafe fn paint(hwnd: HWND, mut pix: resvg::tiny_skia::Pixmap) -> Result<()> {
@@ -228,7 +229,11 @@ unsafe fn select_region() -> Option<RECT> {
 }
 
 impl Panels {
-    pub unsafe fn open(state: State, dir: std::path::PathBuf) -> Result<Self> {
+    pub unsafe fn open(
+        state: State,
+        dir: std::path::PathBuf,
+        license: crate::license::Service,
+    ) -> Result<Self> {
         let class = w!("RainyLensGlass03");
         let inst = HINSTANCE(GetModuleHandleW(None)?.0);
         let wc = WNDCLASSW {
@@ -304,6 +309,7 @@ impl Panels {
             scale,
             opt: skin::fonts(),
             region: None,
+            license,
         };
         ui.refresh()?;
         let _ = ShowWindow(main, SW_SHOW);
@@ -392,24 +398,25 @@ impl Panels {
     }
     unsafe fn menu(&mut self) -> Result<()> {
         let menu = CreatePopupMenu()?;
-        for (i, t) in [
-            "Үндсэн цонх",
-            "AI багц суулгах / шалгах",
-            "Тусламж",
-            "Гарах",
-            "AI Translation · EN",
-            "OCR",
-            "Эх хэл",
-            "Програмын тухай",
-            "Одоогийн программыг хасах",
-            "Хассан програмуудыг цэвэрлэх",
-            "Нэр томьёоны файл нээх",
-            "Санах ойгоос нэр томьёо нэмэх",
-            "Орчуулгын кэш цэвэрлэх",
-        ]
-        .iter()
-        .enumerate()
-        {
+        let status = self.license.snapshot().status_line;
+        let items = [
+            "Үндсэн цонх".to_string(),
+            "AI багц суулгах / шалгах".into(),
+            "Тусламж".into(),
+            "Гарах".into(),
+            "AI Translation · EN".into(),
+            "OCR".into(),
+            "Эх хэл".into(),
+            "Програмын тухай".into(),
+            "Одоогийн программыг хасах".into(),
+            "Хассан програмуудыг цэвэрлэх".into(),
+            "Нэр томьёоны файл нээх".into(),
+            "Санах ойгоос нэр томьёо нэмэх".into(),
+            "Орчуулгын кэш цэвэрлэх".into(),
+            status,
+            "Лиценз / Идэвхжүүлэх...".into(),
+        ];
+        for (i, t) in items.iter().enumerate() {
             AppendMenuW(
                 menu,
                 if (i == 4 && self.state.ai) || (i == 5 && self.state.ocr) {
@@ -418,7 +425,7 @@ impl Panels {
                     MF_STRING
                 },
                 i + 1,
-                &HSTRING::from(*t),
+                &HSTRING::from(t.as_str()),
             )?;
         }
         let mut pt = POINT::default();
@@ -443,7 +450,7 @@ impl Panels {
     3=>crate::desktop::notice("Асаах товчийг дарж эхэлнэ.\nAuto • Идэвхтэй цонхны цэсийг орчуулна.\nHover • Заагч тогтоход нэг удаа орчуулна.\nRegion • Чирж хүрээ сонгоно. Баруун товчоор цуцална.\nCtrl + Alt + J / K • Орчуулах / OCR\nCtrl + Alt + O • Дарж байхдаа эхийг харна (Auto)\nCtrl + Alt + A / Q • Асаах / Гарах\nНэр томьёо: glossary.txt файлд English=Монгол гэж бичнэ."),
     4=>PostQuitMessage(0),
     5=>{self.state.ai = !self.state.ai;if self.state.ai&&!self.dir.join("ai").join("python.exe").exists(){self.state.ai=false;crate::desktop::notice("Эхлээд AI багц суулгана уу.")}},
-    6=>self.state.ocr = !self.state.ocr,7=>self.language()?,8=>crate::desktop::notice("RAINY LENS   •   1.1.0\n\nRAINY STUDIO\n\nbusiness@rainy.studio\n90220101"),
+    6=>self.state.ocr = !self.state.ocr,7=>self.language()?,8=>crate::desktop::notice("RAINY LENS   •   1.2.0\n\nRAINY STUDIO\n\nbusiness@rainy.studio\n90220101"),
     9=>{
       self.store.reload();
       if let Some(exe) = crate::profile::process_name(self.last_app) {
@@ -473,6 +480,7 @@ impl Panels {
       }
     }
     13=>{self.store.clear_cache();crate::desktop::notice("Орчуулгын кэшийг цэвэрлэлээ.");}
+    14 | 15 => crate::license::show_dialog(self.main, &self.license),
     _=>{}
   }
         Ok(())
@@ -538,6 +546,13 @@ impl Panels {
             }
         } else {
             drag()
+        }
+        if !was && self.state.power && !self.license.allowed() {
+            self.state.power = false;
+            crate::desktop::notice(
+                "Орчуулгыг ашиглахын тулд лицензээ шалгах эсвэл идэвхжүүлнэ үү.",
+            );
+            crate::license::show_dialog(self.main, &self.license);
         }
         if !was && self.state.power {
             self.collapse();
