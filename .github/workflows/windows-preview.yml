@@ -10,7 +10,7 @@ permissions:
 jobs:
   verify:
     runs-on: windows-2022
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,6 +30,8 @@ jobs:
           if ($p.ExitCode -ne 0) { throw 'Pack lookup failed' }
       - run: rustup target add i686-pc-windows-msvc
       - run: cargo build --release --locked --target i686-pc-windows-msvc
+      - name: Check self-contained PE imports
+        run: python scripts/check_imports.py target/release/rainy-lens.exe target/i686-pc-windows-msvc/release/rainy-lens.exe
       - name: Sign application binaries
         env:
           WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
@@ -52,16 +54,43 @@ jobs:
           if ($p.ExitCode -ne 0) { throw 'Setup failed' }
           Push-Location $dest
           try {
+            python "$env:GITHUB_WORKSPACE/scripts/check_imports.py" .\rainy-lens.exe
+            if ($LASTEXITCODE) { throw 'Installed binary imports unbundled DLLs' }
             $p = Start-Process .\rainy-lens.exe -ArgumentList 'lexicon.sqlite3','Save' -Wait -PassThru
             if ($p.ExitCode -ne 0) { throw 'Installed lookup failed' }
             & .\runtime\python.exe -I -c "import ssl, hashlib, zipfile"
             if ($LASTEXITCODE) { throw 'Python runtime failed' }
+            & .\runtime\python.exe -I -u .\install_ai.py --check-imports
+            if ($LASTEXITCODE) { throw 'AI installer isolated imports failed' }
+            if (!(Test-Path .\runtime\msvcp140.dll)) { throw 'AI runtime is missing msvcp140.dll' }
+            $gui = Start-Process .\rainy-lens.exe -WorkingDirectory $dest -PassThru
+            $deadline = (Get-Date).AddSeconds(15)
+            $opened = $false
+            while ((Get-Date) -lt $deadline) {
+              if ($gui.HasExited) {
+                $log = if (Test-Path .\rainy-lens.log) { Get-Content .\rainy-lens.log -Raw } else { '(no log)' }
+                throw "GUI exited early with code $($gui.ExitCode)`n$log"
+              }
+              $gui.Refresh()
+              if ($gui.MainWindowHandle -ne 0 -or $gui.MainWindowTitle -eq 'RAINY LENS') { $opened = $true; break }
+              if ((Test-Path .\rainy-lens.log) -and ((Get-Content .\rainy-lens.log -Raw) -match 'panel opened')) { $opened = $true; break }
+              Start-Sleep -Milliseconds 400
+            }
+            if ($gui.HasExited) { throw "GUI exited early with code $($gui.ExitCode)" }
+            if (!(Test-Path .\rainy-lens.log)) { throw 'Startup log missing' }
+            $log = Get-Content .\rainy-lens.log -Raw
+            if (-not $opened -and $log -notmatch 'panel opened') {
+              throw "RAINY LENS did not open. title='$($gui.MainWindowTitle)' handle=$($gui.MainWindowHandle)`n$log"
+            }
+            Stop-Process -Id $gui.Id -Force
+            $gui.WaitForExit()
             if ('${{ github.event_name }}' -eq 'workflow_dispatch') {
               & .\runtime\python.exe -I -u install_ai.py
               if ($LASTEXITCODE) { throw 'AI verification failed' }
             }
           } finally {
             Pop-Location
+            Get-Process rainy-lens -ErrorAction SilentlyContinue | Stop-Process -Force
             Start-Process "$dest/Uninstall.exe" -ArgumentList '/S' -Wait
           }
           Get-FileHash dist/Rainy-Lens-Setup.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  Rainy-Lens-Setup.exe" } | Set-Content dist/SHA256SUMS

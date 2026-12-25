@@ -256,6 +256,7 @@ impl Panels {
         ui.refresh()?;
         let _ = ShowWindow(main, SW_SHOW);
         let _ = ShowWindow(mini, SW_SHOWNOACTIVATE);
+        let _ = SetForegroundWindow(main);
         Ok(ui)
     }
     pub unsafe fn refresh(&self) -> Result<()> {

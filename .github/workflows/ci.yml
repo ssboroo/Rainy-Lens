@@ -8,7 +8,7 @@ permissions:
 jobs:
   linux:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,6 +23,11 @@ jobs:
       - run: python scripts/build_pack.py --drafts
       - run: cargo test --locked
       - run: cargo build --release --locked
+      - run: rustup target add x86_64-pc-windows-gnu i686-pc-windows-gnu
+      - run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64 gcc-mingw-w64-i686
+      - run: cargo build --release --locked --target x86_64-pc-windows-gnu
+      - run: cargo build --release --locked --target i686-pc-windows-gnu
+      - run: python scripts/check_imports.py target/x86_64-pc-windows-gnu/release/rainy-lens.exe target/i686-pc-windows-gnu/release/rainy-lens.exe
       - run: |
           test "$(./target/release/rainy-lens dist/lexicon.sqlite3 File)" = "Файл"
           test "$(./target/release/rainy-lens dist/lexicon.sqlite3 Save)" = "Хадгалах"

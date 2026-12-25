@@ -67,8 +67,32 @@ pub fn save(dir: &Path, state: State) {
 
 pub fn log(dir: &Path, message: &str) {
     let path = dir.join("rainy-lens.log");
-    if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(path) {
-        let _ = writeln!(file, "{message}");
+    if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(&path) {
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let _ = writeln!(file, "{stamp} {message}");
+        return;
+    }
+    if let Some(fallback) = std::env::var_os("TEMP").or_else(|| std::env::var_os("TMP")) {
+        let path = PathBuf::from(fallback).join("rainy-lens.log");
+        if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(path) {
+            let _ = writeln!(file, "{message}");
+        }
+    }
+}
+
+#[cfg(windows)]
+pub fn log_startup(message: &str) {
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            log(dir, message);
+            return;
+        }
+    }
+    if let Some(fallback) = std::env::var_os("TEMP").or_else(|| std::env::var_os("TMP")) {
+        log(Path::new(&fallback), message);
     }
 }
 

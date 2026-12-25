@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1 — 2026-12-25
+
+- Fixed AI pack installation under isolated embeddable Python (`safezip` import).
+- Core Windows binaries no longer depend on MinGW or MSVC redistributable DLLs.
+- Launch shows the main window, restores an existing instance, and reports startup errors in a dialog and `rainy-lens.log`.
+- Optional AI install writes `ai-install.log` and bundles the VC++ runtime DLLs needed by CTranslate2.
+
 ## 1.0.0 — 2026-12-25
 
 - Licensed under Apache License 2.0. Copyright 2026 Boroo Boldkhuu / ssboroo.
