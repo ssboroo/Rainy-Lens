@@ -45,7 +45,7 @@ class ProductionRelease(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
         self.assertIn("tags: ['v*']", workflow)
         self.assertIn("workflow_dispatch:", workflow)
-        self.assertIn("default: v1.0.0", workflow)
+        self.assertIn("default: v1.1.0", workflow)
         self.assertIn("contents: write", workflow)
         self.assertIn("windows-2022", workflow)
         self.assertIn("dist/SHA256SUMS.txt", workflow)
@@ -54,12 +54,37 @@ class ProductionRelease(unittest.TestCase):
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         release = (ROOT / "docs/RELEASE.md").read_text(encoding="utf-8")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("v1.0.0", changelog)
+        self.assertIn("v1.1.0", changelog)
+        self.assertIn("[1.1.0]", changelog)
         self.assertIn("workflow_dispatch", release)
         self.assertIn("SHA256SUMS.txt", release)
-        self.assertIn("Windows 1.0.0 production", readme)
+        self.assertIn("Windows 1.1.0 production", readme)
+        self.assertIn("v1.1.0", release)
+        coverage = (ROOT / "docs/COVERAGE.md").read_text(encoding="utf-8")
+        self.assertIn("1.1.0", coverage)
+        for category in [
+            "Office and documents",
+            "Web browsers",
+            "Communication",
+            "Graphic design and photo",
+            "Video and audio",
+            "Architecture, engineering, and 3D",
+            "Software development",
+            "File, system, and PC management",
+            "Security and antivirus",
+            "AI tools",
+        ]:
+            self.assertIn(category, coverage)
+            self.assertIn(category, readme)
+        self.assertIn("Hover, Region, or optional OCR", coverage)
         self.assertNotIn("beta release", readme.lower())
         self.assertNotIn("preview release", readme.lower())
+        cargo = (ROOT / "Cargo.toml").read_text(encoding="utf-8")
+        nsi = (ROOT / "beta/setup.nsi").read_text(encoding="utf-8")
+        preview = (ROOT / "PREVIEW.md").read_text(encoding="utf-8")
+        self.assertIn('version = "1.1.0"', cargo)
+        self.assertIn('Name "Rainy Lens 1.1.0"', nsi)
+        self.assertIn("RAINY LENS 1.1.0", preview)
 
 
 class LicenseFiles(unittest.TestCase):

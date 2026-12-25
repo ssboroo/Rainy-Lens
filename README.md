@@ -4,7 +4,7 @@
 
 Rainy Lens is a native Windows offline UI translator. It places click-through Mongolian labels directly over menus, ribbons, buttons, tabs, and dialogs so apps feel naturally localized without modifying or injecting into the target program. English is the primary source language, with script detection and common-menu glossary support for Russian, Chinese, Japanese, and Korean.
 
-**Windows 1.0.0 production** · [Download v1.0.0 Installer](https://github.com/ssboroo/Rainy-Lens/releases/latest) · [Монгол заавар / Install Guide](PREVIEW.md) · [Changelog](CHANGELOG.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Coverage](docs/COVERAGE.md) · [Release & Signing](docs/RELEASE.md)
+**Windows 1.1.0 production** · [Download v1.1.0 Installer](https://github.com/ssboroo/Rainy-Lens/releases/latest) · [Монгол заавар / Install Guide](PREVIEW.md) · [Changelog](CHANGELOG.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Coverage](docs/COVERAGE.md) · [Release & Signing](docs/RELEASE.md)
 
 RAINY STUDIO · business@rainy.studio · 90220101
 
@@ -23,7 +23,8 @@ RAINY STUDIO · business@rainy.studio · 90220101
 
 - **Native-look overlay blending:** Samples the host window's background once per frame and renders contrast-aware Segoe UI text so labels blend into light, gray, and dark interfaces instead of pasting white boxes.
 - **Zero-lag, click-through pipeline:** Overlays are non-activating and click-through (`WS_EX_TRANSPARENT | WS_EX_NOACTIVATE`). UI Automation scanning and color sampling run on a background worker thread with frame diffing and instant hide on window move, resize, or scroll.
-- **Smart UI protection:** Leaves password fields, ComboBox/Edit value fields (such as Font Name and Font Size), icon-only toolbar buttons, user filenames, locked sessions, excluded processes, and Rainy Lens's own windows untouched.
+- **Smart UI protection:** Leaves password fields, ComboBox/Edit/Spinner value fields (such as Font Name and Font Size), numeric property inputs, canvas/viewport surfaces, icon-only toolbar buttons, user filenames, locked sessions, excluded processes, and Rainy Lens's own windows untouched.
+- **Menus, popups, and professional panels:** Auto mode scans the active window together with related popup menus, flyouts, and floating tool panels, then hides those labels as soon as the menu or panel is dismissed. Dockable outliners, property grids, and custom-themed toolbars are labeled without covering the canvas.
 - **Consistent typography:** Keeps neighboring Ribbon tabs and toolbar controls at a uniform, readable font size and deduplicates split-button overlays.
 - **Offline-first translation:** Normalizes mnemonics (`&File`), trailing `...`/`:`, shortcuts, casing, and whitespace. Resolves in strict precedence: `glossary.txt` → built-in UI captions (including Microsoft Office & Windows UI) → SQLite lexicon → bounded `cache.txt` / optional local CTranslate2 AI pack.
 - **Multiple modes & quick peek:** Supports **Auto**, **Hover**, and **Region** modes plus optional Windows OCR. Hold `Ctrl+Alt+O` anytime to temporarily hide overlays and view the original UI.
@@ -77,7 +78,20 @@ Automated GitHub Releases (`.github/workflows/release.yml`) and optional Authent
 
 ## Limits
 
-This release focuses on Windows 10/11 (`x64` and `x86`). It does not claim universal coverage for every custom-drawn app or language — see [docs/COVERAGE.md](docs/COVERAGE.md). Linux, macOS, and ARM64 are out of scope.
+This release focuses on Windows 10/11 (`x64` and `x86`). Built-in captions and the Mongolian lexicon cover common menus, panels, toolbars, settings, and dialogs across ten desktop categories:
+
+- Office and documents
+- Web browsers
+- Communication
+- Graphic design and photo
+- Video and audio
+- Architecture, engineering, and 3D
+- Software development
+- File, system, and PC management
+- Security and antivirus
+- AI tools
+
+Custom-drawn viewports, canvases, and games still rely on Hover, Region, or OCR where UI Automation does not expose elements. See [docs/COVERAGE.md](docs/COVERAGE.md). Linux, macOS, and ARM64 are out of scope.
 
 ## License
 

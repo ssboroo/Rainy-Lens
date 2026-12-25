@@ -7,7 +7,7 @@ on:
       tag:
         description: Release tag
         required: true
-        default: v1.0.0
+        default: v1.1.0
 permissions:
   contents: write
 jobs:
@@ -27,8 +27,8 @@ jobs:
         run: |
           $tag = '${{ github.event.inputs.tag }}'
           if (-not $tag) { $tag = '${{ github.ref_name }}' }
-          if (-not $tag) { $tag = 'v1.0.0' }
-          if ($tag -notmatch '^v[0-9]') { throw "Release tag must look like v1.0.0, got '$tag'" }
+          if (-not $tag) { $tag = 'v1.1.0' }
+          if ($tag -notmatch '^v[0-9]') { throw "Release tag must look like v1.1.0, got '$tag'" }
           echo "name=$tag" >> $env:GITHUB_OUTPUT
       - run: rustup component add rustfmt clippy
       - run: cargo fmt --check

@@ -17,6 +17,8 @@ mod settings;
 mod skin;
 #[cfg_attr(all(not(windows), not(test)), allow(dead_code))]
 mod terms;
+#[cfg(any(windows, test))]
+mod uia;
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use std::{error::Error, path::Path};
 

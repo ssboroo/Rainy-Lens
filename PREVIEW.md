@@ -1,4 +1,4 @@
-# RAINY LENS 1.0.0
+# RAINY LENS 1.1.0
 RAINY STUDIO
 business@rainy.studio
 90220101
@@ -34,6 +34,6 @@ OCR болон AI алдаа гаргаж болзошгүй. Нууц мэдэ�
 OCR-д тухайн хэлний Windows OCR багц хэрэгтэй. AI бол 64 битийн нэмэлт.
 Start > Rainy Lens > Install or check AI. Эхний удаа интернэтээр 175 MB орчим татна.
 Алдаа гарвал суулгасан хавтас дахь `ai-install.log` файлыг шалгана уу.
-Устгахдаа программаа хааж Settings > Apps > Rainy Lens 1.0.0-г сонгоно.
+Устгахдаа программаа хааж Settings > Apps > Rainy Lens 1.1.0-г сонгоно.
 
 Дэлгэрэнгүй: docs/TROUBLESHOOTING.md

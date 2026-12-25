@@ -5,7 +5,7 @@ use std::{
     time::{Duration, Instant},
 };
 use windows::{
-    core::{w, HSTRING},
+    core::{w, Interface, HSTRING},
     Win32::{
         Foundation::*,
         Graphics::Gdi::*,
@@ -63,10 +63,40 @@ unsafe fn claim_instance() -> Result<Option<InstanceLock>> {
     Ok(Some(InstanceLock(handle)))
 }
 
+unsafe fn hover_cache(api: &IUIAutomation) -> windows::core::Result<IUIAutomationCacheRequest> {
+    let request = api.CreateCacheRequest()?;
+    for prop in [
+        UIA_NamePropertyId,
+        UIA_ControlTypePropertyId,
+        UIA_BoundingRectanglePropertyId,
+        UIA_IsOffscreenPropertyId,
+        UIA_IsEnabledPropertyId,
+        UIA_IsPasswordPropertyId,
+        UIA_AutomationIdPropertyId,
+        UIA_ClassNamePropertyId,
+    ] {
+        request.AddProperty(prop)?;
+    }
+    Ok(request)
+}
+
+fn com_skip(err: &windows::core::Error) -> bool {
+    crate::uia::transient_com(err.code().0)
+}
+
 // Read only a named UI control. Never ask for document content or editable values.
 unsafe fn label(api: &IUIAutomation, point: POINT) -> windows::core::Result<Option<String>> {
-    let el = api.ElementFromPoint(point)?;
-    let kind = el.CurrentControlType()?;
+    let request = hover_cache(api)?;
+    let el = match api.ElementFromPointBuildCache(point, &request) {
+        Ok(el) => el,
+        Err(err) if com_skip(&err) => return Ok(None),
+        Err(err) => return Err(err),
+    };
+    let kind = match el.CachedControlType() {
+        Ok(kind) => kind,
+        Err(err) if com_skip(&err) => return Ok(None),
+        Err(err) => return Err(err),
+    };
     let allowed = [
         UIA_ButtonControlTypeId,
         UIA_MenuItemControlTypeId,
@@ -86,16 +116,34 @@ unsafe fn label(api: &IUIAutomation, point: POINT) -> windows::core::Result<Opti
     ];
     if !allowed.contains(&kind)
         || crate::layout::value_control(kind.0)
-        || el.CurrentIsPassword()?.as_bool()
-        || el.CurrentIsOffscreen()?.as_bool()
+        || el.CachedIsPassword().map(|v| v.as_bool()).unwrap_or(true)
+        || el.CachedIsOffscreen().map(|v| v.as_bool()).unwrap_or(true)
     {
         return Ok(None);
     }
-    let name = el.CurrentName()?.to_string();
-    if crate::terms::user_content(&name) {
+    if let Ok(class) = el.CachedClassName() {
+        if crate::uia::skip_class(&class.to_string()) {
+            return Ok(None);
+        }
+    }
+    if let Ok(id) = el.CachedAutomationId() {
+        if crate::uia::skip_automation_id(&id.to_string()) {
+            return Ok(None);
+        }
+    }
+    let name = match el.CachedName() {
+        Ok(name) => name.to_string(),
+        Err(err) if com_skip(&err) => return Ok(None),
+        Err(err) => return Err(err),
+    };
+    if crate::terms::user_content(&name) || crate::uia::numeric_value(&name) {
         return Ok(None);
     }
-    let rect = el.CurrentBoundingRectangle()?;
+    let rect = match el.CachedBoundingRectangle() {
+        Ok(rect) => rect,
+        Err(err) if com_skip(&err) => return Ok(None),
+        Err(err) => return Err(err),
+    };
     if point.x < rect.left || point.x >= rect.right || point.y < rect.top || point.y >= rect.bottom
     {
         return Ok(None);
@@ -222,6 +270,10 @@ pub fn run(path: PathBuf) -> Result<()> {
         if let Ok(api) =
             CoCreateInstance::<_, IUIAutomation>(&CUIAutomation, None, CLSCTX_INPROC_SERVER)
         {
+            if let Ok(timeouts) = api.cast::<IUIAutomation2>() {
+                let _ = timeouts.SetTransactionTimeout(1800);
+                let _ = timeouts.SetConnectionTimeout(1800);
+            }
             let _ = ready.send(());
             let mut ai = None;
             while let Ok((id, pt, handle, force, settings)) = rx.recv() {
@@ -232,10 +284,11 @@ pub fn run(path: PathBuf) -> Result<()> {
                     {
                         return None;
                     }
-                    let el = api.ElementFromPoint(pt).ok()?;
-                    if el.CurrentIsPassword().ok()?.as_bool()
-                        || el.CurrentControlType().ok()? == UIA_EditControlTypeId
-                        || el.CurrentIsOffscreen().ok()?.as_bool()
+                    let request = hover_cache(&api).ok()?;
+                    let el = api.ElementFromPointBuildCache(pt, &request).ok()?;
+                    if el.CachedIsPassword().ok()?.as_bool()
+                        || el.CachedControlType().ok()? == UIA_EditControlTypeId
+                        || el.CachedIsOffscreen().ok()?.as_bool()
                     {
                         return None;
                     }

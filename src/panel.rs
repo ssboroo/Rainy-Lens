@@ -443,7 +443,7 @@ impl Panels {
     3=>crate::desktop::notice("Асаах товчийг дарж эхэлнэ.\nAuto • Идэвхтэй цонхны цэсийг орчуулна.\nHover • Заагч тогтоход нэг удаа орчуулна.\nRegion • Чирж хүрээ сонгоно. Баруун товчоор цуцална.\nCtrl + Alt + J / K • Орчуулах / OCR\nCtrl + Alt + O • Дарж байхдаа эхийг харна (Auto)\nCtrl + Alt + A / Q • Асаах / Гарах\nНэр томьёо: glossary.txt файлд English=Монгол гэж бичнэ."),
     4=>PostQuitMessage(0),
     5=>{self.state.ai = !self.state.ai;if self.state.ai&&!self.dir.join("ai").join("python.exe").exists(){self.state.ai=false;crate::desktop::notice("Эхлээд AI багц суулгана уу.")}},
-    6=>self.state.ocr = !self.state.ocr,7=>self.language()?,8=>crate::desktop::notice("RAINY LENS   •   1.0.0\n\nRAINY STUDIO\n\nbusiness@rainy.studio\n90220101"),
+    6=>self.state.ocr = !self.state.ocr,7=>self.language()?,8=>crate::desktop::notice("RAINY LENS   •   1.1.0\n\nRAINY STUDIO\n\nbusiness@rainy.studio\n90220101"),
     9=>{
       self.store.reload();
       if let Some(exe) = crate::profile::process_name(self.last_app) {
