@@ -9,6 +9,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "beta"))
 
+import check_imports
 import sign_windows
 import stage
 
@@ -49,6 +50,16 @@ class LicenseFiles(unittest.TestCase):
         self.assertIn("Boroo Boldkhuu / ssboroo", license_text)
         self.assertIn("Copyright 2026 Boroo Boldkhuu / ssboroo", notice)
         self.assertIn('license = "Apache-2.0"', cargo)
+
+
+class ImportCheck(unittest.TestCase):
+    def test_flags_mingw_and_msvc_runtime_dlls(self):
+        self.assertFalse(check_imports.is_system_dll("libgcc_s_seh-1.dll"))
+        self.assertFalse(check_imports.is_system_dll("libwinpthread-1.dll"))
+        self.assertFalse(check_imports.is_system_dll("vcruntime140.dll"))
+        self.assertTrue(check_imports.is_system_dll("kernel32.dll"))
+        self.assertTrue(check_imports.is_system_dll("api-ms-win-crt-runtime-l1-1-0.dll"))
+        self.assertTrue(check_imports.is_system_dll("msvcrt.dll"))
 
 
 if __name__ == "__main__":

@@ -54,7 +54,8 @@ def main():
     sys.stdin.reconfigure(encoding="utf-8")
     try:
         processor, engine = load(root)
-    except Exception:
+    except Exception as exc:
+        print(f"AI worker failed to load: {exc}", file=sys.stderr, flush=True)
         raise SystemExit(1)
     for raw in sys.stdin:
         result = ""
