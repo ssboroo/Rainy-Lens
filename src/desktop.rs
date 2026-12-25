@@ -10,7 +10,10 @@ use windows::{
         Foundation::*,
         Graphics::Gdi::*,
         System::Com::*,
-        UI::{Accessibility::*, HiDpi::*, Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
+        UI::{
+            Accessibility::*, HiDpi::*, Input::KeyboardAndMouse::*, Shell::*,
+            WindowsAndMessaging::*,
+        },
     },
 };
 
@@ -37,6 +40,10 @@ unsafe fn label(api: &IUIAutomation, point: POINT) -> windows::core::Result<Opti
         UIA_RadioButtonControlTypeId,
         UIA_SplitButtonControlTypeId,
         UIA_HyperlinkControlTypeId,
+        UIA_ListItemControlTypeId,
+        UIA_TreeItemControlTypeId,
+        UIA_HeaderItemControlTypeId,
+        UIA_ToolTipControlTypeId,
     ];
     if !allowed.contains(&kind)
         || el.CurrentIsPassword()?.as_bool()
@@ -131,10 +138,22 @@ pub fn run(path: PathBuf) -> Result<()> {
     let db = Lens::open(&path)?;
     let dir = path.parent().ok_or("Install directory")?.to_path_buf();
     let installed = dir.join("ai/python.exe").is_file();
+    let saved = crate::settings::load(
+        &dir,
+        crate::skin::State {
+            power: false,
+            lang: 0,
+            mode: 0,
+            ocr: true,
+            ai: installed,
+        },
+    );
     let (tx, rx) = sync_channel::<(u64, POINT, isize, bool, crate::skin::State)>(1);
     let (send, receive) = sync_channel(2);
     let (ready, init) = sync_channel(1);
+    let worker_dir = dir.clone();
     std::thread::spawn(move || unsafe {
+        let dir = worker_dir;
         use windows::Win32::System::WinRT::*;
         if RoInitialize(RO_INIT_MULTITHREADED).is_err() {
             return;
@@ -173,15 +192,21 @@ pub fn run(path: PathBuf) -> Result<()> {
                         None => match crate::ocr::read(pt, owner, settings.lang) {
                             Ok(t) => t?,
                             Err(_) => {
-                                return Some("Windows English OCR тохиргоог шалгана уу".into())
+                                return Some(format!(
+                                    "Windows {} OCR тохиргоог шалгана уу",
+                                    crate::terms::LANG[settings.lang].1
+                                ))
                             }
                         },
                     };
-                    let key = crate::terms::english(&text, settings.lang)?;
-                    if let Some(t) = crate::terms::caption(&key) {
-                        return Some(t.into());
+                    if crate::profile::process_name(owner)
+                        .is_some_and(|exe| crate::profile::Store::load(&dir).excluded(&exe))
+                    {
+                        return None;
                     }
-                    if let Some(t) = db.lookup(&key, None).ok().flatten() {
+                    let key = crate::terms::resolve(&text, settings.lang)?;
+                    let store = crate::profile::Store::load(&dir);
+                    if let Some(t) = store.translate(&db, &key) {
                         return Some(t);
                     }
                     if !text.chars().any(|c| c.is_ascii_alphabetic()) {
@@ -197,7 +222,13 @@ pub fn run(path: PathBuf) -> Result<()> {
                         ai = crate::ai::Worker::launch(&dir).ok();
                     }
                     match ai.as_mut()?.translate(&text) {
-                        Ok(t) => t,
+                        Ok(t) => {
+                            if let Some(value) = t.as_deref() {
+                                let mut store = crate::profile::Store::load(&dir);
+                                store.remember(&key, value);
+                            }
+                            t
+                        }
                         Err(_) => {
                             ai = None;
                             Some("AI багцын шалгалтыг дахин ажиллуулна уу".into())
@@ -221,7 +252,8 @@ pub fn run(path: PathBuf) -> Result<()> {
         }
         let original_key = RegisterHotKey(None, 5, mods, b'O' as u32).is_ok();
         let mut peek = false;
-        let mut panels = crate::panel::Panels::open(installed)?;
+        let mut panels = crate::panel::Panels::open(saved, dir.clone())?;
+        add_tray(panels.main)?;
         let mut overlay = crate::auto::Auto::new(&path)?;
         let mut msg = MSG::default();
         let mut generation = 0u64;
@@ -241,7 +273,22 @@ pub fn run(path: PathBuf) -> Result<()> {
                 _ => {}
             }
             let hot = msg.message == WM_HOTKEY;
-            let changed = panels.input(&msg)?;
+            let tray = msg.message == WM_APP + 1;
+            if tray {
+                match msg.lParam.0 as u32 {
+                    WM_LBUTTONUP | WM_LBUTTONDBLCLK => panels.toggle_main(),
+                    WM_RBUTTONUP => {
+                        panels.open_menu()?;
+                    }
+                    _ => {}
+                }
+            }
+            let changed = panels.input(&msg)? || tray;
+            let active = GetForegroundWindow();
+            if !active.is_invalid() && active != panels.main && active != panels.mini {
+                panels.last_app = active;
+                panels.store.reload();
+            }
             if !(changed || hot || msg.message == WM_TIMER && timer != 0 && msg.wParam.0 == timer) {
                 let _ = TranslateMessage(&msg);
                 DispatchMessageW(&msg);
@@ -256,6 +303,18 @@ pub fn run(path: PathBuf) -> Result<()> {
                     panels.collapse();
                 }
                 panels.refresh()?;
+            }
+            if crate::settings::locked() {
+                overlay.update(&panels, true, true)?;
+                drop(shown.take());
+                pending = false;
+                due = None;
+                if panels.state.power && timer == 0 {
+                    timer = SetTimer(None, 0, 85, None);
+                }
+                let _ = TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+                continue;
             }
             let auto = panels.state.power;
             let original = hot && msg.wParam.0 == 5;
@@ -375,6 +434,42 @@ pub fn run(path: PathBuf) -> Result<()> {
         for i in 1..=4 {
             let _ = UnregisterHotKey(None, i);
         }
+        remove_tray(panels.main);
     }
     Ok(())
+}
+
+unsafe fn add_tray(hwnd: HWND) -> Result<()> {
+    let mut data = NOTIFYICONDATAW {
+        cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
+        hWnd: hwnd,
+        uID: 1,
+        uFlags: NIF_MESSAGE | NIF_ICON | NIF_TIP,
+        uCallbackMessage: WM_APP + 1,
+        hIcon: LoadIconW(
+            HINSTANCE(windows::Win32::System::LibraryLoader::GetModuleHandleW(None)?.0),
+            windows::core::PCWSTR(std::ptr::dangling::<u8>() as *const u16),
+        )
+        .unwrap_or_default(),
+        ..Default::default()
+    };
+    let tip: Vec<u16> = "RAINY LENS".encode_utf16().chain(Some(0)).collect();
+    let mut tip_buf = [0u16; 128];
+    let n = tip.len().min(tip_buf.len());
+    tip_buf[..n].copy_from_slice(&tip[..n]);
+    data.szTip = tip_buf;
+    if !Shell_NotifyIconW(NIM_ADD, &data).as_bool() {
+        return Err("Tray icon unavailable".into());
+    }
+    Ok(())
+}
+
+unsafe fn remove_tray(hwnd: HWND) {
+    let data = NOTIFYICONDATAW {
+        cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
+        hWnd: hwnd,
+        uID: 1,
+        ..Default::default()
+    };
+    let _ = Shell_NotifyIconW(NIM_DELETE, &data);
 }

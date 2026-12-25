@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import tempfile
 import urllib.request
-import zipfile
+from safezip import safe_extract
 
 def fetch(asset, path):
     for attempt in range(3):
@@ -36,8 +36,7 @@ def install(base):
         for asset in assets[1:]:
             path=temp/'asset.zip'
             fetch(asset,path)
-            with zipfile.ZipFile(path) as archive:
-                archive.extractall(stage)
+            safe_extract(path, stage)
             path.unlink()
         check(base,stage)
         stage.rename(destination)
@@ -45,7 +44,7 @@ def install(base):
 def check(base,root):
     p=subprocess.run([str(root/'python.exe'),'-I','-u',str(base/'worker.py')],
                      input=b'Please select a folder.\n',stdout=subprocess.PIPE,timeout=90,check=True)
-    if not any('А'<=c<='я' for c in p.stdout.decode('utf8')):
+    if not any(c in 'АБВГДЕЁЖЗИЙКЛМНОӨПРСТУҮФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмноөпрстуүфхцчшщъыьэюя' for c in p.stdout.decode('utf8')):
         raise ValueError("AI translation self-test failed")
 
 if __name__=='__main__':

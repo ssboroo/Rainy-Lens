@@ -21,7 +21,7 @@ jobs:
       - run: rustup component add rustfmt clippy
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
-      - run: python -m unittest discover -s scripts -p test_pack.py
+      - run: python -m unittest discover -s scripts -p 'test_*.py'
       - run: python scripts/build_pack.py --drafts
       - run: cargo test --locked
       - run: cargo build --release --locked

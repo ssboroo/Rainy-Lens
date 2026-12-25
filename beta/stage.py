@@ -2,18 +2,17 @@
 import json
 import sys
 from pathlib import Path
-from zipfile import ZipFile
 import subprocess
 import tempfile
 import shutil
 from install_ai import fetch
+from safezip import safe_extract
 
 subprocess.run([sys.executable,'scripts/package_preview.py',sys.argv[1]],check=True)
 stage=Path('dist/stage')
 if stage.exists():
     shutil.rmtree(stage)
-with ZipFile('dist/Rainy-Lens-0.5-Core.zip') as core:
-    core.extractall(stage)
+safe_extract('dist/Rainy-Lens-0.6.0-Core.zip', stage)
 asset=json.loads(Path('beta/assets.json').read_text())[0]
 with tempfile.TemporaryDirectory() as tmp:
     archive=Path(tmp)/'py.zip'
@@ -24,8 +23,7 @@ with tempfile.TemporaryDirectory() as tmp:
             raise ValueError('Wrong runtime')
     else:
         fetch(asset,archive)
-    with ZipFile(archive) as f:
-        f.extractall(stage/'runtime')
+    safe_extract(archive, stage/'runtime')
 # Build.rs produces matching installer graphics on either build host.
 assets=max((Path(sys.argv[1]).parent/'build').glob('rainy-lens-*/out/welcome.bmp'),key=lambda p:p.stat().st_mtime)
 for name in ['rainy.ico','welcome.bmp']:

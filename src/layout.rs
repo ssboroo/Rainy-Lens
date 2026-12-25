@@ -27,8 +27,11 @@ impl Tiles {
             .clone()
     }
 }
-fn rgb(p: &[u8]) -> [u8; 3] {
+fn rgb(p: &[u8; 4]) -> [u8; 3] {
     [p[2], p[1], p[0]]
+}
+fn pixels(data: &[u8]) -> &[[u8; 4]] {
+    data.as_chunks::<4>().0
 }
 fn delta(a: [u8; 3], b: [u8; 3]) -> usize {
     a.iter().zip(b).map(|(x, y)| x.abs_diff(y) as usize).sum()
@@ -45,7 +48,7 @@ pub fn tile(
         return None;
     }
     let mut colors = HashMap::new();
-    for p in data.chunks_exact(4).step_by(3) {
+    for p in pixels(data).iter().step_by(3) {
         *colors.entry(rgb(p)).or_insert(0usize) += 1;
     }
     let (bg, count) = colors.into_iter().max_by_key(|&(c, n)| (n, c))?;
@@ -55,7 +58,7 @@ pub fn tile(
     let (mut l, mut t, mut r, mut b) = (w, h, 0, 0);
     let mut ink = Vec::new();
     let mut chromatic = 0;
-    for (i, p) in data.chunks_exact(4).enumerate() {
+    for (i, p) in pixels(data).iter().enumerate() {
         let (x, y) = (i % w, i / w);
         let c = rgb(p);
         let d = delta(c, bg);
@@ -149,7 +152,9 @@ pub fn readable(
         return None;
     }
     let mut samples: Vec<_> = data
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .step_by((w * h / 51).max(1))
         .map(rgb)
         .collect();
@@ -202,7 +207,12 @@ mod tests {
         for data in [vec![], vec![0; 80 * 22 * 4], vec![245; 80 * 22 * 4]] {
             let pix = readable(&data, 80, 22, "Нүүр", 96, &opt).unwrap();
             let bg = pix.data()[0];
-            assert!(pix.data().chunks_exact(4).any(|p| p[0].abs_diff(bg) > 100));
+            assert!(pix
+                .data()
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .any(|p| p[0].abs_diff(bg) > 100));
         }
     }
     #[test]
@@ -233,7 +243,9 @@ mod tests {
                 assert_eq!(pix.data()[4 * (5 * d * w + 20 * d - 1)], bg);
                 assert!(pix
                     .data()
-                    .chunks_exact(4)
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
                     .any(|p| p[3] == 255 && p[0].abs_diff(bg) > 90));
                 assert!(
                     tile(&buf, w, h, "Багтахгүй маш урт тайлбар", 96 * d as i32, &opt).is_none()

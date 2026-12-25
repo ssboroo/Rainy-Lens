@@ -10,6 +10,10 @@ mod ocr;
 #[cfg(windows)]
 mod panel;
 #[cfg(any(windows, test))]
+mod profile;
+#[cfg(any(windows, test))]
+mod settings;
+#[cfg(any(windows, test))]
 mod skin;
 #[cfg(any(windows, test))]
 mod terms;

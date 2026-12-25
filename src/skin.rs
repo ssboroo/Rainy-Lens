@@ -48,6 +48,19 @@ pub fn draw(s: State, mini: bool, scale: f32, opt: &usvg::Options) -> sk::Pixmap
         } else {
             "Унтраалттай"
         };
+        let extras = format!(
+            "OCR {}  ·  AI {}",
+            if s.ocr {
+                "асаалттай"
+            } else {
+                "унтраалттай"
+            },
+            if s.ai {
+                "асаалттай"
+            } else {
+                "унтраалттай"
+            }
+        );
         let mut a = format!(
             r##"<defs>
  <linearGradient id="glass" x1="0" y1="0" x2=".24" y2="1"><stop stop-color="#e0effd"/><stop offset=".46" stop-color="#c7e1f7"/><stop offset=".75" stop-color="#e2effc"/><stop offset="1" stop-color="#b3cfe9"/></linearGradient>
@@ -59,6 +72,7 @@ pub fn draw(s: State, mini: bool, scale: f32, opt: &usvg::Options) -> sk::Pixmap
  <circle cx="218" cy="178" r="72" fill="{blue}" stroke="white" stroke-opacity=".85"/>
  <path d="M218 145V175 M201 153 A31 31 0 1 0 235 153" fill="none" stroke="white" stroke-width="8" stroke-linecap="round"/>
  <text x="218" y="286" text-anchor="middle" font-size="29">{status}</text>
+ <text x="218" y="312" text-anchor="middle" font-size="14" fill="#35506a">{extras}</text>
  <text x="179" y="341" text-anchor="end">{name}</text><path d="M185 331l5 5 5-5" stroke="#133856" fill="none" stroke-width="2"/><text x="218" y="341" text-anchor="middle" font-size="25">→</text><text x="256" y="341">Монгол</text>
  <rect x="29" y="375" width="378" height="48" rx="12" fill="#ffffff" fill-opacity=".18" stroke="#99b8d7"/>
  <rect x="{}" y="379" width="121" height="40" rx="9" fill="#0565ff" stroke="white"/>
@@ -79,17 +93,18 @@ pub fn draw(s: State, mini: bool, scale: f32, opt: &usvg::Options) -> sk::Pixmap
     let svg = format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" font-family="Segoe UI, Inter, Arial" font-size="21" fill="#0a1422">{inside}</svg>"##
     );
-    let tree = usvg::Tree::from_str(&svg, opt).unwrap();
-    let mut pix = sk::Pixmap::new(
-        (w as f32 * scale).round() as u32,
-        (h as f32 * scale).round() as u32,
-    )
-    .unwrap();
-    resvg::render(
-        &tree,
-        sk::Transform::from_scale(scale, scale),
-        &mut pix.as_mut(),
-    );
+    let width = (w as f32 * scale).round().max(1.) as u32;
+    let height = (h as f32 * scale).round().max(1.) as u32;
+    let mut pix = sk::Pixmap::new(width, height)
+        .or_else(|| sk::Pixmap::new(1, 1))
+        .expect("pixmap");
+    if let Ok(tree) = usvg::Tree::from_str(&svg, opt) {
+        resvg::render(
+            &tree,
+            sk::Transform::from_scale(scale, scale),
+            &mut pix.as_mut(),
+        );
+    }
     pix
 }
 #[cfg(test)]

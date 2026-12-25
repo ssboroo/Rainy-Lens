@@ -1,0 +1,29 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: rustup show
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: python -m unittest discover -s scripts -p 'test_*.py'
+      - run: python scripts/build_pack.py --drafts
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - run: |
+          test "$(./target/release/rainy-lens dist/lexicon.sqlite3 File)" = "Файл"
+          test "$(./target/release/rainy-lens dist/lexicon.sqlite3 Save)" = "Хадгалах"
+          test "$(./target/release/rainy-lens dist/lexicon.sqlite3 'Save As')" = "Өөр нэрээр хадгалах"

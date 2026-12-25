@@ -5,9 +5,14 @@ use crate::{
 use windows::{
     core::{w, HSTRING},
     Win32::{
+        Foundation::HGLOBAL,
         Foundation::*,
         Graphics::Gdi::*,
-        System::LibraryLoader::GetModuleHandleW,
+        System::{
+            DataExchange::{CloseClipboard, GetClipboardData, OpenClipboard},
+            LibraryLoader::GetModuleHandleW,
+            Memory::{GlobalLock, GlobalUnlock},
+        },
         UI::{HiDpi::*, Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
     },
 };
@@ -24,6 +29,9 @@ pub struct Panels {
     pub state: State,
     pub main: HWND,
     pub mini: HWND,
+    dir: std::path::PathBuf,
+    pub store: crate::profile::Store,
+    pub last_app: HWND,
     scale: f32,
     pub(crate) opt: resvg::usvg::Options<'static>,
     region: Option<RECT>,
@@ -34,7 +42,7 @@ pub(crate) unsafe fn paint(hwnd: HWND, mut pix: resvg::tiny_skia::Pixmap) -> Res
         cx: pix.width() as i32,
         cy: pix.height() as i32,
     };
-    for p in pix.data_mut().chunks_exact_mut(4) {
+    for p in pix.data_mut().as_chunks_mut::<4>().0 {
         p.swap(0, 2)
     }
     let mut b = BITMAPINFO::default();
@@ -70,6 +78,30 @@ pub(crate) unsafe fn paint(hwnd: HWND, mut pix: resvg::tiny_skia::Pixmap) -> Res
     let _ = DeleteObject(bmp);
     ok?;
     Ok(())
+}
+
+unsafe fn clipboard_text() -> Option<String> {
+    if OpenClipboard(None).is_err() {
+        return None;
+    }
+    let text = (|| {
+        let handle = GetClipboardData(13).ok()?; // CF_UNICODETEXT
+        let mem = HGLOBAL(handle.0);
+        let ptr = GlobalLock(mem);
+        if ptr.is_null() {
+            return None;
+        }
+        let mut len = 0usize;
+        let wide = ptr.cast::<u16>();
+        while *wide.add(len) != 0 && len < 4096 {
+            len += 1;
+        }
+        let value = String::from_utf16_lossy(std::slice::from_raw_parts(wide, len));
+        let _ = GlobalUnlock(mem);
+        Some(value)
+    })();
+    let _ = CloseClipboard();
+    text
 }
 
 unsafe fn select_region() -> Option<RECT> {
@@ -144,7 +176,7 @@ unsafe fn select_region() -> Option<RECT> {
 }
 
 impl Panels {
-    pub unsafe fn open(ai: bool) -> Result<Self> {
+    pub unsafe fn open(state: State, dir: std::path::PathBuf) -> Result<Self> {
         let class = w!("RainyLensGlass03");
         let inst = HINSTANCE(GetModuleHandleW(None)?.0);
         let wc = WNDCLASSW {
@@ -202,15 +234,20 @@ impl Panels {
             inst,
             None,
         )?;
+        let store = crate::profile::Store::load(&dir);
+        store.ensure_files();
         let ui = Self {
             main,
             mini,
+            dir,
+            store,
+            last_app: HWND::default(),
             state: State {
                 power: false,
-                lang: 0,
-                mode: 0,
-                ocr: true,
-                ai,
+                lang: state.lang,
+                mode: if state.mode == 2 { 0 } else { state.mode },
+                ocr: state.ocr,
+                ai: state.ai,
             },
             scale,
             opt: skin::fonts(),
@@ -222,6 +259,7 @@ impl Panels {
         Ok(ui)
     }
     pub unsafe fn refresh(&self) -> Result<()> {
+        crate::settings::save(&self.dir, self.state);
         for h in [self.main, self.mini] {
             paint(
                 h,
@@ -235,6 +273,13 @@ impl Panels {
             || self
                 .region
                 .is_some_and(|r| p.x >= r.left && p.x < r.right && p.y >= r.top && p.y < r.bottom)
+    }
+    pub unsafe fn toggle_main(&self) {
+        self.toggle();
+    }
+    pub unsafe fn open_menu(&mut self) -> Result<()> {
+        self.menu()?;
+        self.refresh()
     }
     unsafe fn toggle(&self) {
         if IsWindowVisible(self.main).as_bool()
@@ -303,6 +348,11 @@ impl Panels {
             "OCR",
             "Эх хэл",
             "Програмын тухай",
+            "Одоогийн программыг хасах",
+            "Хассан програмуудыг цэвэрлэх",
+            "Нэр томьёоны файл нээх",
+            "Санах ойгоос нэр томьёо нэмэх",
+            "Орчуулгын кэш цэвэрлэх",
         ]
         .iter()
         .enumerate()
@@ -335,13 +385,42 @@ impl Panels {
         match choice{
     1=>self.toggle(),
     2 if cfg!(target_pointer_width="32")=>crate::desktop::notice("AI багц зөвхөн Windows x64 дээр ажиллана."),2=>{
-      let dir=std::env::current_exe()?.parent().unwrap().to_path_buf();
-      if std::process::Command::new(dir.join("runtime/python.exe")).args(["-I","-u"]).arg(dir.join("install_ai.py")).spawn().is_err(){crate::desktop::notice("AI суулгагч олдсонгүй.")}
+      if std::process::Command::new(self.dir.join("runtime/python.exe")).args(["-I","-u"]).arg(self.dir.join("install_ai.py")).spawn().is_err(){crate::desktop::notice("AI суулгагч олдсонгүй.")}
     }
-    3=>crate::desktop::notice("Асаах товчийг дарж эхэлнэ.\nAuto • Идэвхтэй цонхны цэсийг орчуулна.\nHover • Заагч тогтоход нэг удаа орчуулна.\nRegion • Чирж хүрээ сонгоно. Баруун товчоор цуцална.\nCtrl + Alt + J / K • Орчуулах / OCR\nCtrl + Alt + O • Дарж байхдаа эхийг харна (Auto)\nCtrl + Alt + A / Q • Асаах / Гарах"),
+    3=>crate::desktop::notice("Асаах товчийг дарж эхэлнэ.\nAuto • Идэвхтэй цонхны цэсийг орчуулна.\nHover • Заагч тогтоход нэг удаа орчуулна.\nRegion • Чирж хүрээ сонгоно. Баруун товчоор цуцална.\nCtrl + Alt + J / K • Орчуулах / OCR\nCtrl + Alt + O • Дарж байхдаа эхийг харна (Auto)\nCtrl + Alt + A / Q • Асаах / Гарах\nНэр томьёо: glossary.txt файлд English=Монгол гэж бичнэ."),
     4=>PostQuitMessage(0),
-    5=>{self.state.ai = !self.state.ai;if self.state.ai&&!std::env::current_exe()?.with_file_name("ai").join("python.exe").exists(){self.state.ai=false;crate::desktop::notice("Эхлээд AI багц суулгана уу.")}},
-    6=>self.state.ocr = !self.state.ocr,7=>self.language()?,8=>crate::desktop::notice("RAINY LENS   •   0.5.1 Beta\n\nRAINY STUDIO\n\nbusiness@rainy.studio\n90220101"),_=>{}
+    5=>{self.state.ai = !self.state.ai;if self.state.ai&&!self.dir.join("ai").join("python.exe").exists(){self.state.ai=false;crate::desktop::notice("Эхлээд AI багц суулгана уу.")}},
+    6=>self.state.ocr = !self.state.ocr,7=>self.language()?,8=>crate::desktop::notice("RAINY LENS   •   0.6.0 Beta\n\nRAINY STUDIO\n\nbusiness@rainy.studio\n90220101"),
+    9=>{
+      self.store.reload();
+      if let Some(exe) = crate::profile::process_name(self.last_app) {
+        self.store.exclude(&exe);
+        crate::desktop::notice(&format!("{exe} программыг орчуулгын жагсаалтаас хаслаа."));
+      } else {
+        crate::desktop::notice("Хасах программ олдсонгүй. Эхлээд орчуулах цонхыг идэвхжүүлнэ үү.");
+      }
+    }
+    10=>{self.store.clear_exclusions();crate::desktop::notice("Хассан програмуудыг цэвэрлэлээ.");}
+    11=>{
+      self.store.ensure_files();
+      let _ = std::process::Command::new("notepad.exe").arg(self.dir.join("glossary.txt")).spawn();
+    }
+    12=>{
+      if let Some(text) = clipboard_text() {
+        self.store.reload();
+        let mut added = 0usize;
+        for line in text.lines() {
+          if let Some((source, target)) = line.split_once('=').or_else(|| line.split_once('\t')) {
+            if self.store.add_glossary(source, target) { added += 1; }
+          }
+        }
+        crate::desktop::notice(&format!("{added} нэр томьёо нэмлээ."));
+      } else {
+        crate::desktop::notice("Санах ойд English=Монгол мөр хуулна уу.");
+      }
+    }
+    13=>{self.store.clear_cache();crate::desktop::notice("Орчуулгын кэшийг цэвэрлэлээ.");}
+    _=>{}
   }
         Ok(())
     }
@@ -350,6 +429,7 @@ impl Panels {
             return Ok(false);
         }
         if m.message == WM_RBUTTONDOWN {
+            self.store.reload();
             self.menu()?;
             self.refresh()?;
             return Ok(true);

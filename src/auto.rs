@@ -30,6 +30,7 @@ unsafe extern "system" fn event(_: HWINEVENTHOOK, _: u32, h: HWND, _: i32, _: i3
 unsafe fn scan(
     api: &IUIAutomation,
     db: &Lens,
+    store: &crate::profile::Store,
     translations: &mut HashMap<String, Option<String>>,
     h: HWND,
     state: State,
@@ -46,6 +47,11 @@ unsafe fn scan(
         UIA_CheckBoxControlTypeId,
         UIA_RadioButtonControlTypeId,
         UIA_ComboBoxControlTypeId,
+        UIA_HyperlinkControlTypeId,
+        UIA_ListItemControlTypeId,
+        UIA_TreeItemControlTypeId,
+        UIA_HeaderItemControlTypeId,
+        UIA_ToolTipControlTypeId,
     ] {
         let next =
             api.CreatePropertyCondition(UIA_ControlTypePropertyId, &VARIANT::from(kind.0))?;
@@ -80,7 +86,7 @@ unsafe fn scan(
         ) else {
             continue;
         };
-        let Some(key) = terms::english(&name.to_string(), state.lang) else {
+        let Some(key) = terms::resolve(&name.to_string(), state.lang) else {
             continue;
         };
         if key.is_empty() || key.len() > 68 {
@@ -91,11 +97,7 @@ unsafe fn scan(
         }
         let Some(t) = translations
             .entry(key.clone())
-            .or_insert_with(|| {
-                terms::caption(&key)
-                    .map(str::to_owned)
-                    .or_else(|| db.lookup(&key, None).ok().flatten())
-            })
+            .or_insert_with(|| store.translate(db, &key))
             .clone()
         else {
             continue;
@@ -147,6 +149,7 @@ pub struct Auto {
 impl Auto {
     pub unsafe fn new(path: &Path) -> Result<Self> {
         let db = Lens::open(path)?;
+        let dir = path.parent().unwrap_or(path).to_path_buf();
         let (tx, requests) = sync_channel::<(u64, isize, State)>(1);
         let (send, rx) = sync_channel(3);
         std::thread::spawn(move || {
@@ -162,10 +165,13 @@ impl Auto {
                 let mut tiles = Tiles::default();
                 let opt = crate::skin::fonts();
                 let mut ribbon = None;
+                let mut store = crate::profile::Store::load(&dir);
                 while let Ok((seq, id, state)) = requests.recv() {
+                    store.reload();
+                    translations.clear();
                     let h = HWND(id as *mut _);
                     let mut rows = if h == GetForegroundWindow() {
-                        scan(&api, &db, &mut translations, h, state).unwrap_or_default()
+                        scan(&api, &db, &store, &mut translations, h, state).unwrap_or_default()
                     } else {
                         vec![]
                     };
@@ -317,12 +323,16 @@ impl Auto {
         let s = panels.state;
         let h = GetForegroundWindow();
         let mut bounds = RECT::default();
-        if !s.power
+        let excluded =
+            crate::profile::process_name(h).is_some_and(|exe| panels.store.excluded(&exe));
+        if crate::settings::locked()
+            || !s.power
             || s.mode != 0
             || h.is_invalid()
             || h == panels.main
             || h == panels.mini
             || h == GetShellWindow()
+            || excluded
             || IsIconic(h).as_bool()
             || GetWindowRect(h, &mut bounds).is_err()
         {

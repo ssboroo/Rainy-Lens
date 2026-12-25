@@ -4,7 +4,9 @@
 
 Rainy Lens is an experimental lightweight, native, offline-first universal screen and application-interface translator, built around a Rust engine. Mongolian is the first-class target language; multilingual input and output are long-term goals.
 
-**Windows 0.4 beta** · [Монгол заавар / installation](PREVIEW.md). The per-user installer selects an x86 or x64 core. Auto places Mongolian dictionary labels over recognized controls in the active window. Office ribbon OCR is optional. Hover and Region retain pointer lookup. English has the broadest coverage. Russian, Chinese, Japanese and Korean use a small common-menu glossary. Click the power button to collapse into Rainy Mini. Open settings for OCR, optional English AI on x64 and About. Windows runtime and performance qualification are pending.\n\nRAINY STUDIO · business@rainy.studio · 90220101
+**Windows 0.6.0 beta** · [Монгол заавар / installation](PREVIEW.md). The per-user installer selects an x86 or x64 core. Auto places Mongolian dictionary labels over recognized controls in the active window. Office ribbon OCR is optional. Hover and Region retain pointer lookup. English has the broadest coverage. Russian, Chinese, Japanese and Korean use a small common-menu glossary. Click the power button to collapse into Rainy Mini. Open settings for OCR, optional English AI on x64 and About. Language, mode, OCR and AI choices persist in `settings.txt`. A tray icon restores the panel. User glossary corrections live in `glossary.txt`, excluded apps in `exclude.txt`, and optional AI results in `cache.txt`. Source language is detected from script when English is selected. Capture pauses while the workstation is locked. Windows runtime, signing and performance qualification are still pending.
+
+RAINY STUDIO · business@rainy.studio · 90220101
 
 ## Product requirements
 
@@ -16,7 +18,13 @@ Rainy Lens is an experimental lightweight, native, offline-first universal scree
 - Prioritize accurate Mongolian Cyrillic, professional terminology, and concise interface translations. Preserve shortcuts, numbers, variables, file paths and command identifiers.
 - Support Windows 10/11 x64 first, with ARM64, Linux and macOS evaluated later.
 
+## Current implementation
+
+The shipping beta is a native Windows host in `src/`, not the proposed multi-crate workspace below. It uses UI Automation, optional Windows OCR, a compiled SQLite lexicon, a click-through layered overlay, and an optional local CTranslate2 worker for English sentences. Build the preview pack with `python scripts/build_pack.py --drafts`. Linux can compile the lookup CLI and unit tests; the overlay, OCR and installer require Windows.
+
 ## Architecture
+
+The following workspace remains the long-term target. It is not the current crate layout.
 
 ```text
 Window events / UI Automation / GPU-assisted capture
@@ -72,13 +80,13 @@ Local processing by default. Never persist raw screenshots by default. Exclude p
 
 ## Delivery roadmap
 
-- [ ] Phase 0: benchmark capture, OCR and translation candidates; document licenses and language coverage.
-- [ ] Phase 1: Rust workspace, native window tracking, region capture, tray and hotkeys.
-- [ ] Phase 2: UI Automation and OCR, change detection, stable click-through overlay.
-- [ ] Phase 3: offline Mongolian translation, dictionaries, caching and optional language packs.
-- [ ] Phase 4: multilingual support, layout adaptation, app profiles and resource tuning.
-- [ ] Phase 5: accessibility, privacy, regression tests and Windows compatibility.
-- [ ] Phase 6: signed Windows installer, portable build, model manager and release documentation.
+- [ ] Phase 0: benchmark capture, OCR and translation candidates; document licenses and language coverage. Design notes exist; measured qualification is still open.
+- [x] Phase 1: native Windows window tracking, region/hover lookup, glass panel, tray icon and hotkeys.
+- [x] Phase 2: UI Automation, optional OCR, dirty-region refresh and a click-through overlay for recognized controls.
+- [x] Phase 3: offline Mongolian dictionary lookup, compiled SQLite pack, user glossary, AI cache and optional English AI pack. Entries remain drafts until human review.
+- [ ] Phase 4: broader multilingual support, layout adaptation and resource tuning. RU/ZH/JA/KO use script detection plus a small menu glossary. Per-app exclusions are implemented.
+- [ ] Phase 5: accessibility, privacy, regression tests and Windows compatibility. Password fields are skipped; lock-screen pause is implemented; full qualification is pending.
+- [ ] Phase 6: signed Windows installer, portable build, model manager and release documentation. An unsigned NSIS beta installer exists.
 
 ## Release acceptance criteria
 

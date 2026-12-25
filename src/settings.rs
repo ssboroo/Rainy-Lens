@@ -1,0 +1,106 @@
+use crate::skin::State;
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
+
+fn path(dir: &Path) -> PathBuf {
+    dir.join("settings.txt")
+}
+
+pub fn load(dir: &Path, mut state: State) -> State {
+    let Ok(text) = fs::read_to_string(path(dir)) else {
+        return state;
+    };
+    for line in text.lines() {
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        match key.trim() {
+            "lang" => {
+                if let Ok(lang) = value.trim().parse::<usize>() {
+                    if lang < crate::terms::LANG.len() {
+                        state.lang = lang;
+                    }
+                }
+            }
+            "mode" => {
+                if let Ok(mode) = value.trim().parse::<usize>() {
+                    if mode < 3 {
+                        state.mode = mode;
+                    }
+                }
+            }
+            "ocr" => state.ocr = value.trim() == "1",
+            "ai" => {
+                state.ai = value.trim() == "1" && dir.join("ai/python.exe").is_file();
+            }
+            _ => {}
+        }
+    }
+    state
+}
+
+pub fn save(dir: &Path, state: State) {
+    let body = format!(
+        "lang={}\nmode={}\nocr={}\nai={}\n",
+        state.lang,
+        state.mode,
+        u8::from(state.ocr),
+        u8::from(state.ai)
+    );
+    let _ = fs::write(path(dir), body);
+}
+
+#[cfg(windows)]
+pub fn locked() -> bool {
+    unsafe {
+        use windows::Win32::System::StationsAndDesktops::{
+            CloseDesktop, OpenInputDesktop, DESKTOP_CONTROL_FLAGS, DESKTOP_READOBJECTS,
+        };
+        match OpenInputDesktop(DESKTOP_CONTROL_FLAGS(0), false, DESKTOP_READOBJECTS) {
+            Ok(desktop) if !desktop.is_invalid() => {
+                let _ = CloseDesktop(desktop);
+                false
+            }
+            _ => true,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::skin::State;
+    #[test]
+    fn roundtrip_and_reject_invalid() {
+        let dir = std::env::temp_dir().join(format!("rainy-settings-{}", std::process::id()));
+        let _ = fs::create_dir_all(&dir);
+        let state = State {
+            power: true,
+            mode: 2,
+            lang: 3,
+            ai: true,
+            ocr: false,
+        };
+        save(&dir, state);
+        let loaded = load(
+            &dir,
+            State {
+                power: false,
+                mode: 0,
+                lang: 0,
+                ai: false,
+                ocr: true,
+            },
+        );
+        assert_eq!(
+            (loaded.lang, loaded.mode, loaded.ocr, loaded.ai),
+            (3, 2, false, false)
+        );
+        fs::write(path(&dir), "lang=99\nmode=8\nocr=1\nai=1\n").unwrap();
+        let loaded = load(&dir, loaded);
+        assert_eq!((loaded.lang, loaded.mode, loaded.ocr), (3, 2, true));
+        let _ = fs::remove_dir_all(&dir);
+    }
+}
