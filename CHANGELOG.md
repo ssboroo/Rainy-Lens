@@ -6,6 +6,7 @@
 - Overlay placement keeps focus rings and leading icons visible, left-aligns sidebar items, and sizes headings so original English is covered.
 - Word Backstage labels such as Blank document, Recent, Name, More, and Pinned resolve through the built-in glossary.
 - Overlays hide immediately when the target window moves, resizes, or scrolls.
+- Combo boxes, edits, and icon-only ribbon buttons stay uncovered; split-button parents no longer double-paint; ribbon labels share one readable font size.
 
 ## 1.0.1 — 2026-12-25
 
