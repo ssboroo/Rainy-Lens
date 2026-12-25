@@ -78,12 +78,21 @@ unsafe fn label(api: &IUIAutomation, point: POINT) -> windows::core::Result<Opti
         UIA_ListItemControlTypeId,
         UIA_TreeItemControlTypeId,
         UIA_HeaderItemControlTypeId,
+        UIA_HeaderControlTypeId,
         UIA_ToolTipControlTypeId,
+        UIA_TextControlTypeId,
+        UIA_CustomControlTypeId,
+        UIA_DataItemControlTypeId,
     ];
     if !allowed.contains(&kind)
+        || crate::layout::value_control(kind.0)
         || el.CurrentIsPassword()?.as_bool()
         || el.CurrentIsOffscreen()?.as_bool()
     {
+        return Ok(None);
+    }
+    let name = el.CurrentName()?.to_string();
+    if crate::terms::user_content(&name) {
         return Ok(None);
     }
     let rect = el.CurrentBoundingRectangle()?;
@@ -91,7 +100,17 @@ unsafe fn label(api: &IUIAutomation, point: POINT) -> windows::core::Result<Opti
     {
         return Ok(None);
     }
-    Ok(Some(el.CurrentName()?.to_string()))
+    let dpi = GetDpiForWindow(GetForegroundWindow()).max(96) as i32;
+    if crate::layout::icon_only(
+        kind.0,
+        rect.right - rect.left,
+        rect.bottom - rect.top,
+        &name,
+        dpi,
+    ) {
+        return Ok(None);
+    }
+    Ok(Some(name))
 }
 
 struct Popup(HWND, HFONT);
