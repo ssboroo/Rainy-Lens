@@ -31,7 +31,7 @@ pub fn caption(label: &str) -> Option<&'static str> {
         "cut" => "Хайчлах",
         "copy" => "Хуулах",
         "format painter" => "Формат хуулах",
-        "clipboard" => "Түр сан",
+        "clipboard" => "Санах ой",
         "font" => "Фонт",
         "font size" => "Үсгийн хэмжээ",
         "bold" => "Тод",
@@ -39,7 +39,7 @@ pub fn caption(label: &str) -> Option<&'static str> {
         "underline" => "Доогуур зураас",
         "paragraph" => "Догол мөр",
         "styles" => "Загварууд",
-        "editing" => "Засвар",
+        "editing" => "Засах",
         "find" => "Хайх",
         "replace" => "Солих",
         "select" => "Сонгох",
@@ -61,7 +61,12 @@ pub fn caption(label: &str) -> Option<&'static str> {
         "page break" => "Хуудас таслах",
         "pages" => "Хуудас",
         "table" => "Хүснэгт",
-        "tables" => "Хүснэгтүүд",
+        "tables" => "Хүснэгт",
+        "slides" => "Слайд",
+        "illustrations" => "Зураглал",
+        "alignment" => "Тэгшлэлт",
+        "number" => "Тоо",
+        "cells" => "Нүд",
         "pictures" => "Зураг",
         "shapes" => "Дүрс",
         "icons" => "Тэмдэг",
@@ -108,7 +113,7 @@ pub fn caption(label: &str) -> Option<&'static str> {
         "save as" => "Нэр өгч хадгалах",
         "close" => "Хаах",
         "settings" => "Тохиргоо",
-        "options" => "Сонголт",
+        "options" => "Тохиргоо",
         "cancel" => "Цуцлах",
         "apply" => "Хэрэглэх",
         "undo" => "Буцаах",
@@ -151,6 +156,62 @@ pub fn caption(label: &str) -> Option<&'static str> {
         "sign in" => "Нэвтрэх",
         "sign out" => "Гарах",
         "exit" => "Гарах",
+        "blank document" => "Хоосон баримт",
+        "recent" => "Сүүлийн",
+        "name" => "Нэр",
+        "pinned" => "Бэхэлсэн",
+        "favorites" | "favourite" | "favourites" => "Дуртай",
+        "date modified" => "Өөрчилсөн огноо",
+        "shared with me" => "Надтай хуваалцсан",
+        "templates" => "Загварууд",
+        "feedback" => "Санал хүсэлт",
+        "save a copy" => "Хуулбар хадгалах",
+        "save as adobe pdf" => "Adobe PDF болгон хадгалах",
+        "this pc" => "Энэ компьютер",
+        "browse" => "Хайлт хийх",
+        "add a place" => "Байршил нэмэх",
+        "personal" => "Хувийн",
+        "suggested" => "Санал болгосон",
+        "search for online templates" => "Онлайн загвар хайх",
+        "welcome to word" => "Word-д тавтай морил",
+        "home tab" => "Нүүр",
+        "new document" => "Шинэ баримт",
+        "open recent" => "Сүүлийн файлыг нээх",
+        "recover unsaved documents" => "Хадгалаагүй баримтыг сэргээх",
+        "more templates" => "Бусад загвар",
+        "office theme" => "Office загвар",
+        "upload center" => "Байршуулах төв",
+        "quick access" => "Шуурхай хандалт",
+        "protect document" => "Баримт хамгаалах",
+        "check for issues" => "Асуудал шалгах",
+        "manage document" => "Баримт удирдах",
+        "version history" => "Хувилбарын түүх",
+        "inspect document" => "Баримт шалгах",
+        "always open read-only" => "Үргэлж зөвхөн уншихаар нээх",
+        "restrict access" => "Хандалт хязгаарлах",
+        "add a digital signature" => "Цахим гарын үсэг нэмэх",
+        "mark as final" => "Эцсийн гэж тэмдэглэх",
+        "compress pictures" => "Зураг шахах",
+        "document properties" => "Баримтын шинж чанар",
+        "advanced properties" => "Нарийвчилсан шинж чанар",
+        "show all properties" => "Бүх шинж чанарыг харуулах",
+        "dates" => "Огноо",
+        "related dates" => "Холбоотой огноо",
+        "related people" => "Холбоотой хүмүүс",
+        "last modified" => "Сүүлд өөрчилсөн",
+        "created" => "Үүсгэсэн",
+        "last printed" => "Сүүлд хэвлэсэн",
+        "print preview" => "Хэвлэхийн өмнөх харагдац",
+        "printer" => "Хэвлэгч",
+        "copies" => "Хувь",
+        "collated" => "Багцалсан",
+        "uncollated" => "Багцлаагүй",
+        "portrait orientation" | "portrait" => "Босоо",
+        "landscape orientation" | "landscape" => "Хэвтээ",
+        "normal margins" => "Энгийн захын зай",
+        "custom margins" => "Өөрийн захын зай",
+        "pages per sheet" => "Хуудас бүрт хуудас",
+        "page setup" => "Хуудасны тохиргоо",
         _ => return None,
     })
 }
@@ -175,11 +236,44 @@ pub fn normalize_label(label: &str) -> String {
         }
         out.push(ch);
     }
-    out.trim()
-        .trim_end_matches(['.', '…', ':', '⋯'])
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
+    let mut cleaned = out.trim().to_owned();
+    loop {
+        let next = cleaned
+            .trim_end_matches(['.', '…', ':', '⋯', '。', '．', ' '])
+            .trim_end_matches("...")
+            .trim()
+            .to_owned();
+        if next == cleaned {
+            break;
+        }
+        cleaned = next;
+    }
+    cleaned.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+pub fn user_content(label: &str) -> bool {
+    let s = label.trim();
+    if s.is_empty() {
+        return true;
+    }
+    let lower = s.to_ascii_lowercase();
+    const EXTS: &[&str] = &[
+        ".docx", ".doc", ".docm", ".dotx", ".pdf", ".xlsx", ".xls", ".pptx", ".ppt", ".txt",
+        ".rtf", ".odt", ".csv", ".png", ".jpg", ".jpeg",
+    ];
+    if EXTS
+        .iter()
+        .any(|ext| lower.ends_with(ext) || lower.contains(&format!("{ext} ")))
+    {
+        return true;
+    }
+    if s.contains('\\') || s.contains('/') && s.len() > 3 {
+        return true;
+    }
+    if s.contains('@') && s.contains('.') {
+        return true;
+    }
+    false
 }
 pub fn detect(label: &str) -> usize {
     let mut counts = [0usize; 5];
@@ -296,13 +390,44 @@ mod tests {
         assert_eq!(resolve("Главная", 0).as_deref(), Some("home"));
         assert_eq!(resolve("Home", 1).as_deref(), Some("home"));
         assert_eq!(normalize_label("&File..."), "File");
+        assert_eq!(normalize_label("More..."), "More");
+        assert_eq!(normalize_label("More…"), "More");
+        assert_eq!(normalize_label("More . . ."), "More");
         assert_eq!(normalize_label("Save && Exit:"), "Save & Exit");
         assert_eq!(english("&Home\tCtrl+H", 0).as_deref(), Some("home"));
+        assert_eq!(resolve("More...", 0).as_deref(), Some("more"));
+        assert_eq!(caption("pinned"), Some("Бэхэлсэн"));
+        assert_eq!(caption("blank document"), Some("Хоосон баримт"));
+        assert_eq!(caption("recent"), Some("Сүүлийн"));
+        assert_eq!(caption("name"), Some("Нэр"));
+        assert_eq!(caption("more"), Some("Бусад"));
+        assert!(user_content("Receipt-2133-2411.docx"));
+        assert!(user_content("Эм.docx"));
+        assert!(!user_content("Blank document"));
+        assert!(!user_content("Recent"));
     }
     #[test]
     fn word_ribbon() {
         for text in "File|Home|Insert|Draw|Design|Layout|References|Mailings|Review|View|Help|Share|Themes|Colors|Fonts|Effects|Set as Default|Paragraph Spacing|Watermark|Page Color|Page Borders|Document Formatting|Page Background".split('|'){assert!(caption(&text.to_ascii_lowercase()).is_some())}
+        assert_eq!(caption("file"), Some("Файл"));
+        assert_eq!(caption("clipboard"), Some("Санах ой"));
+        assert_eq!(caption("font"), Some("Фонт"));
+        assert_eq!(caption("paragraph"), Some("Догол мөр"));
+        assert_eq!(caption("styles"), Some("Загварууд"));
+        assert_eq!(caption("editing"), Some("Засах"));
+        assert_eq!(caption("undo"), Some("Буцаах"));
+        assert_eq!(caption("slides"), Some("Слайд"));
+        assert_eq!(caption("tables"), Some("Хүснэгт"));
+        assert_eq!(caption("illustrations"), Some("Зураглал"));
+        assert_eq!(caption("alignment"), Some("Тэгшлэлт"));
+        assert_eq!(caption("number"), Some("Тоо"));
+        assert_eq!(caption("cells"), Some("Нүд"));
         assert_eq!(caption("share"), Some("Хуваалцах"));
         assert_eq!(caption("my document"), None);
+        for text in "Blank document|Recent|Name|More|Pinned|Date modified|Shared with me|Templates|Account|Feedback|Options|Save a Copy"
+            .split('|')
+        {
+            assert!(caption(&text.to_ascii_lowercase()).is_some(), "{text}");
+        }
     }
 }

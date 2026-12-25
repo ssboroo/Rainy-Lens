@@ -1,5 +1,20 @@
 # Release packaging and signing
 
+Rainy Lens `v1.0.0` is the production Windows release. The GitHub Release attaches `Rainy-Lens-Setup.exe` and `SHA256SUMS.txt`.
+
+## One-step GitHub Release
+
+`.github/workflows/release.yml` builds, verifies, and publishes the production installer.
+
+1. Merge the release commit to `main`.
+2. Create the GitHub Release in either way:
+   - Push a tag: `git tag v1.0.0 && git push origin v1.0.0`
+   - Or run **Actions → Release → Run workflow** (`workflow_dispatch`) and keep the default tag `v1.0.0`.
+
+The workflow runs on `windows-2022`. It checks formatting, Clippy, Python tests, the lexicon pack, and Rust tests. It then builds x64 and x86 MSVC binaries, verifies system-only PE imports, optionally Authenticode-signs the binaries and installer, stages NSIS, silently installs, checks the installed lookup and isolated AI imports, smoke-tests the GUI, uninstalls, writes `SHA256SUMS.txt` after signing, uploads the workflow artifacts, and creates or updates the GitHub Release for that tag.
+
+Unsigned CI builds stay unsigned when signing secrets are absent. `scripts/sign_windows.py` prints `Signing skipped` and exits 0.
+
 ## Unsigned CI builds
 
 Pull request and branch CI builds stay unsigned when signing secrets are absent. `scripts/sign_windows.py` prints `Signing skipped` and exits 0.
@@ -23,7 +38,7 @@ Create the base64 value with:
 base64 -w0 codesign.pfx
 ```
 
-The Windows workflow signs `rainy-lens.exe` for x64 and x86, then signs `Rainy-Lens-Setup.exe`. SHA-256 checksums are written after signing.
+The Windows and Release workflows sign `rainy-lens.exe` for x64 and x86, then sign `Rainy-Lens-Setup.exe`. SHA-256 checksums are written after signing.
 
 ## Local signed build
 

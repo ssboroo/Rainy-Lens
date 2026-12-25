@@ -65,10 +65,45 @@ pub fn save(dir: &Path, state: State) {
     }
 }
 
-pub fn log(dir: &Path, message: &str) {
-    let path = dir.join("rainy-lens.log");
+const LOG_LIMIT: u64 = 1_048_576;
+
+fn append_log(path: &Path, line: &str) -> bool {
+    if fs::metadata(path)
+        .map(|meta| meta.len() > LOG_LIMIT)
+        .unwrap_or(false)
+    {
+        let _ = fs::remove_file(path);
+    }
     if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(path) {
-        let _ = writeln!(file, "{message}");
+        let _ = writeln!(file, "{line}");
+        return true;
+    }
+    false
+}
+
+pub fn log(dir: &Path, message: &str) {
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    if append_log(&dir.join("rainy-lens.log"), &format!("{stamp} {message}")) {
+        return;
+    }
+    if let Some(fallback) = std::env::var_os("TEMP").or_else(|| std::env::var_os("TMP")) {
+        let _ = append_log(&PathBuf::from(fallback).join("rainy-lens.log"), message);
+    }
+}
+
+#[cfg(windows)]
+pub fn log_startup(message: &str) {
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            log(dir, message);
+            return;
+        }
+    }
+    if let Some(fallback) = std::env::var_os("TEMP").or_else(|| std::env::var_os("TMP")) {
+        log(Path::new(&fallback), message);
     }
 }
 

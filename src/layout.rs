@@ -27,15 +27,18 @@ impl Tiles {
             .clone()
     }
 }
+#[cfg_attr(not(test), allow(dead_code))]
 fn rgb(p: &[u8; 4]) -> [u8; 3] {
     [p[2], p[1], p[0]]
 }
+#[cfg_attr(not(test), allow(dead_code))]
 fn pixels(data: &[u8]) -> &[[u8; 4]] {
     data.as_chunks::<4>().0
 }
 fn delta(a: [u8; 3], b: [u8; 3]) -> usize {
     a.iter().zip(b).map(|(x, y)| x.abs_diff(y) as usize).sum()
 }
+#[cfg_attr(not(test), allow(dead_code))]
 fn text_tree(text: &str, weight: u16, fill: &str, opt: &usvg::Options) -> Option<usvg::Tree> {
     let text = text
         .replace('&', "&amp;")
@@ -46,6 +49,7 @@ fn text_tree(text: &str, weight: u16, fill: &str, opt: &usvg::Options) -> Option
     );
     usvg::Tree::from_str(&svg, opt).ok()
 }
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn tile(
     data: &[u8],
     w: usize,
@@ -141,6 +145,7 @@ pub fn tile(
     Some(pix)
 }
 // Keep a confirmed label readable even if GDI returned a flat or clipped surface.
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn readable(
     data: &[u8],
     w: usize,
@@ -195,6 +200,531 @@ pub fn readable(
     );
     Some(pix)
 }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Align {
+    Left = 0,
+    Center = 1,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Role {
+    Sidebar,
+    Tab,
+    Button,
+    Header,
+    Heading,
+    Menu,
+    List,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Placement {
+    pub left: i32,
+    pub top: i32,
+    pub right: i32,
+    pub bottom: i32,
+    pub align: Align,
+    pub font_px: i32,
+    pub weight: u16,
+    pub pad_left: i32,
+}
+
+pub fn luma(color: [u8; 3]) -> u32 {
+    3 * u32::from(color[0]) + 6 * u32::from(color[1]) + u32::from(color[2])
+}
+
+pub fn contrast_ink(bg: [u8; 3]) -> [u8; 3] {
+    if luma(bg) >= 1400 {
+        [27, 27, 27]
+    } else {
+        [255, 255, 255]
+    }
+}
+
+fn pixel_at(data: &[u8], w: usize, x: usize, y: usize) -> Option<[u8; 3]> {
+    let i = (y * w + x).checked_mul(4)?;
+    let p = data.get(i..i + 4)?;
+    Some([p[2], p[1], p[0]])
+}
+
+fn push_sample(samples: &mut Vec<[u8; 3]>, color: [u8; 3]) {
+    samples.push(color);
+}
+
+/// Sample the host surface around a control. Edge pixels dominate so glyphs
+/// and icons in the interior do not pull the background toward the text color.
+pub fn sample_background(
+    data: &[u8],
+    frame_w: usize,
+    frame_h: usize,
+    x: i32,
+    y: i32,
+    w: i32,
+    h: i32,
+) -> [u8; 3] {
+    if frame_w == 0 || frame_h == 0 || data.len() != 4 * frame_w * frame_h || w <= 0 || h <= 0 {
+        return [243, 243, 243];
+    }
+    let mut samples = Vec::with_capacity(64);
+    let x0 = x.max(0) as usize;
+    let y0 = y.max(0) as usize;
+    let x1 = (x + w).clamp(0, frame_w as i32) as usize;
+    let y1 = (y + h).clamp(0, frame_h as i32) as usize;
+    if x1 <= x0 || y1 <= y0 {
+        return [243, 243, 243];
+    }
+    let step_x = ((x1 - x0) / 12).max(1);
+    let step_y = ((y1 - y0) / 8).max(1);
+    for px in (x0..x1).step_by(step_x) {
+        if let Some(c) = pixel_at(data, frame_w, px, y0) {
+            push_sample(&mut samples, c);
+        }
+        if y1 - 1 != y0 {
+            if let Some(c) = pixel_at(data, frame_w, px, y1 - 1) {
+                push_sample(&mut samples, c);
+            }
+        }
+    }
+    for py in (y0..y1).step_by(step_y) {
+        if let Some(c) = pixel_at(data, frame_w, x0, py) {
+            push_sample(&mut samples, c);
+        }
+        if x1 - 1 != x0 {
+            if let Some(c) = pixel_at(data, frame_w, x1 - 1, py) {
+                push_sample(&mut samples, c);
+            }
+        }
+    }
+    // One-pixel halo outside the control, when the frame still contains it.
+    if x0 > 0 {
+        if let Some(c) = pixel_at(data, frame_w, x0 - 1, (y0 + y1) / 2) {
+            push_sample(&mut samples, c);
+        }
+    }
+    if x1 < frame_w {
+        if let Some(c) = pixel_at(data, frame_w, x1, (y0 + y1) / 2) {
+            push_sample(&mut samples, c);
+        }
+    }
+    if y0 > 0 {
+        if let Some(c) = pixel_at(data, frame_w, (x0 + x1) / 2, y0 - 1) {
+            push_sample(&mut samples, c);
+        }
+    }
+    if y1 < frame_h {
+        if let Some(c) = pixel_at(data, frame_w, (x0 + x1) / 2, y1) {
+            push_sample(&mut samples, c);
+        }
+    }
+    if samples.is_empty() {
+        return [243, 243, 243];
+    }
+    let mut buckets = HashMap::<[u8; 3], (usize, [u32; 3])>::new();
+    for color in samples {
+        let key = [color[0] & !3, color[1] & !3, color[2] & !3];
+        let slot = buckets.entry(key).or_insert((0, [0, 0, 0]));
+        slot.0 += 1;
+        slot.1[0] += u32::from(color[0]);
+        slot.1[1] += u32::from(color[1]);
+        slot.1[2] += u32::from(color[2]);
+    }
+    let (_, (count, sum)) = buckets
+        .into_iter()
+        .max_by_key(|&(key, (n, _))| (n, key))
+        .unwrap();
+    [
+        (sum[0] / count as u32) as u8,
+        (sum[1] / count as u32) as u8,
+        (sum[2] / count as u32) as u8,
+    ]
+}
+
+pub fn leading_icon_width(data: &[u8], w: usize, h: usize, bg: [u8; 3]) -> usize {
+    if w < 36 || h < 10 || data.len() != 4 * w * h {
+        return 0;
+    }
+    let limit = (w / 3).clamp(12, 40);
+    let mut last_ink = 0usize;
+    let mut ink_cols = 0usize;
+    for x in 2..limit {
+        let mut ink = 0usize;
+        for y in 2..h.saturating_sub(2) {
+            if let Some(c) = pixel_at(data, w, x, y) {
+                if delta(c, bg) > 48 {
+                    ink += 1;
+                }
+            }
+        }
+        if ink * 5 > h {
+            last_ink = x;
+            ink_cols += 1;
+        } else if last_ink > 0 && x > last_ink + 2 {
+            break;
+        }
+    }
+    if ink_cols >= 3 && last_ink >= 8 {
+        (last_ink + 6).min(w.saturating_sub(16))
+    } else {
+        0
+    }
+}
+
+pub fn crop(
+    data: &[u8],
+    frame_w: usize,
+    frame_h: usize,
+    x: i32,
+    y: i32,
+    w: i32,
+    h: i32,
+) -> Option<Vec<u8>> {
+    if w <= 0 || h <= 0 || frame_w == 0 || data.len() != 4 * frame_w * frame_h {
+        return None;
+    }
+    let x0 = x.max(0) as usize;
+    let y0 = y.max(0) as usize;
+    let x1 = (x + w).clamp(0, frame_w as i32) as usize;
+    let y1 = (y + h).clamp(0, frame_h as i32) as usize;
+    if x1 <= x0 || y1 <= y0 {
+        return None;
+    }
+    let cw = x1 - x0;
+    let ch = y1 - y0;
+    let mut out = vec![0u8; cw * ch * 4];
+    for row in 0..ch {
+        let src = ((y0 + row) * frame_w + x0) * 4;
+        let dst = row * cw * 4;
+        out[dst..dst + cw * 4].copy_from_slice(&data[src..src + cw * 4]);
+    }
+    Some(out)
+}
+
+pub fn frames_equal(previous: &[u64], next: &[u64]) -> bool {
+    previous == next
+}
+
+fn dpi_px(value: i32, dpi: i32) -> i32 {
+    (value * dpi.max(96) / 96).max(1)
+}
+
+pub const KIND_BUTTON: i32 = 50000;
+pub const KIND_COMBOBOX: i32 = 50003;
+pub const KIND_EDIT: i32 = 50004;
+pub const KIND_MENU_ITEM: i32 = 50011;
+pub const KIND_SPINNER: i32 = 50016;
+pub const KIND_TEXT: i32 = 50020;
+pub const KIND_DOCUMENT: i32 = 50030;
+pub const KIND_SPLIT_BUTTON: i32 = 50031;
+
+pub fn value_control(kind: i32) -> bool {
+    matches!(
+        kind,
+        KIND_COMBOBOX | KIND_EDIT | KIND_SPINNER | KIND_DOCUMENT
+    )
+}
+
+pub fn estimated_label_width(text: &str, font_px: i32) -> i32 {
+    let chars = text.chars().count() as i32;
+    chars * font_px.max(1) / 2 + 8
+}
+
+pub fn icon_only(kind: i32, width: i32, height: i32, english: &str, dpi: i32) -> bool {
+    if !matches!(kind, KIND_BUTTON | KIND_SPLIT_BUTTON | KIND_MENU_ITEM) {
+        return false;
+    }
+    let dpi = dpi.max(96);
+    let w = width * 96 / dpi;
+    let h = height * 96 / dpi;
+    if w <= 36 && h <= 36 {
+        return true;
+    }
+    if w <= 52 && h <= 44 && (w - h).abs() <= 20 {
+        return true;
+    }
+    let needed = estimated_label_width(english, 12);
+    needed as f32 > w as f32 * 1.15
+}
+
+pub fn skip_overlay(kind: i32, width: i32, height: i32, english: &str, dpi: i32) -> bool {
+    value_control(kind) || icon_only(kind, width, height, english, dpi)
+}
+
+pub fn text_band(
+    kind: i32,
+    left: i32,
+    top: i32,
+    right: i32,
+    bottom: i32,
+    dpi: i32,
+) -> (i32, i32, i32, i32) {
+    let dpi = dpi.max(96);
+    let width = right - left;
+    let height = bottom - top;
+    if matches!(kind, KIND_BUTTON | KIND_SPLIT_BUTTON)
+        && height > dpi_px(40, dpi)
+        && height * 4 >= width * 3
+    {
+        let band = dpi_px(22, dpi);
+        (left, (bottom - band).max(top), right, bottom)
+    } else {
+        (left, top, right, bottom)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OverlayHit {
+    pub left: i32,
+    pub top: i32,
+    pub right: i32,
+    pub bottom: i32,
+    pub kind: i32,
+    pub text: String,
+}
+
+fn hit_area(hit: &OverlayHit) -> i32 {
+    (hit.right - hit.left).max(0) * (hit.bottom - hit.top).max(0)
+}
+
+fn overlap_area(a: &OverlayHit, b: &OverlayHit) -> i32 {
+    let w = (a.right.min(b.right) - a.left.max(b.left)).max(0);
+    let h = (a.bottom.min(b.bottom) - a.top.max(b.top)).max(0);
+    w * h
+}
+
+fn text_like(hit: &OverlayHit) -> i32 {
+    let w = hit.right - hit.left;
+    let h = (hit.bottom - hit.top).max(1);
+    let mut score = w * 4 - h;
+    if w >= h {
+        score += 40;
+    }
+    if hit.kind == KIND_SPLIT_BUTTON {
+        score -= 20;
+    }
+    score
+}
+
+pub fn dedupe_hits(mut hits: Vec<OverlayHit>) -> Vec<OverlayHit> {
+    hits.sort_by_key(|hit| std::cmp::Reverse(text_like(hit)));
+    let mut kept: Vec<OverlayHit> = vec![];
+    for hit in hits {
+        let dominated = kept.iter().any(|other| {
+            let overlap = overlap_area(&hit, other);
+            let smaller = hit_area(&hit).min(hit_area(other)).max(1);
+            if overlap > 0 && overlap * 100 / smaller >= 35 {
+                return true;
+            }
+            if hit.text != other.text {
+                return false;
+            }
+            let horiz = (hit.right.min(other.right) - hit.left.max(other.left)).max(0);
+            let min_w = (hit.right - hit.left).min(other.right - other.left).max(1);
+            let stacked = hit.bottom <= other.top + 6 || other.bottom <= hit.top + 6;
+            horiz * 100 / min_w >= 60 && stacked
+        });
+        if !dominated {
+            kept.push(hit);
+        }
+    }
+    kept
+}
+
+pub fn same_row(a_top: i32, a_bottom: i32, b_top: i32, b_bottom: i32) -> bool {
+    let mid_a = (a_top + a_bottom) / 2;
+    let mid_b = (b_top + b_bottom) / 2;
+    (mid_a - mid_b).abs() <= 10
+}
+
+pub fn row_font_px(widths_and_text: &[(i32, &str)], dpi: i32) -> i32 {
+    let dpi = dpi.max(96);
+    for size in [12, 11, 10] {
+        let px = dpi_px(size, dpi);
+        if widths_and_text
+            .iter()
+            .all(|(width, text)| estimated_label_width(text, px) <= *width)
+        {
+            return px;
+        }
+    }
+    dpi_px(10, dpi)
+}
+
+pub fn label_fits(text: &str, width: i32, font_px: i32) -> bool {
+    estimated_label_width(text, font_px) <= width && font_px >= 10
+}
+
+pub fn role_for(kind: i32, width: i32, height: i32, left: i32, window_width: i32) -> Role {
+    // UIA control type ids used by the Windows host. Kept numeric so Linux tests
+    // can exercise placement without the windows crate.
+    const TAB_ITEM: i32 = 50019;
+    const HEADER_ITEM: i32 = 50035;
+    const LIST_ITEM: i32 = 50007;
+    const TREE_ITEM: i32 = 50024;
+    let sidebar_band = window_width > 0 && left < window_width / 3;
+    match kind {
+        TAB_ITEM => Role::Tab,
+        HEADER_ITEM | 50034 => Role::Header,
+        KIND_MENU_ITEM => Role::Menu,
+        LIST_ITEM | TREE_ITEM if sidebar_band || width >= 120 => Role::Sidebar,
+        LIST_ITEM | TREE_ITEM => Role::List,
+        KIND_TEXT if height >= 36 => Role::Heading,
+        KIND_TEXT => Role::Header,
+        KIND_BUTTON | KIND_SPLIT_BUTTON if sidebar_band && width >= 110 && height <= 56 => {
+            Role::Sidebar
+        }
+        _ => Role::Button,
+    }
+}
+
+pub fn place(
+    role: Role,
+    left: i32,
+    top: i32,
+    right: i32,
+    bottom: i32,
+    dpi: i32,
+    icon_width: i32,
+) -> Option<Placement> {
+    let dpi = dpi.max(96);
+    let inset = dpi_px(2, dpi);
+    let mut l = left + inset;
+    let mut t = top + inset;
+    let mut r = right - inset;
+    let mut b = bottom - inset;
+    if r - l < 10 || b - t < 9 {
+        return None;
+    }
+    let height = b - t;
+    let (align, weight, pad_left, font_unscaled) = match role {
+        Role::Heading => {
+            let font = ((height * 96 / dpi) * 55 / 100).clamp(18, 28);
+            (Align::Left, 600, dpi_px(2, dpi), font)
+        }
+        Role::Header => (Align::Left, 600, dpi_px(4, dpi), 12),
+        Role::Tab => (Align::Center, 600, dpi_px(4, dpi), 12),
+        Role::Button => (Align::Center, 400, dpi_px(4, dpi), 12),
+        Role::Menu | Role::List | Role::Sidebar => {
+            let icon = icon_width.max(0);
+            if icon > 0 {
+                l += icon;
+            }
+            (Align::Left, 400, dpi_px(8, dpi), 12)
+        }
+    };
+    if r - l < 10 {
+        return None;
+    }
+    // Keep a compact overlay for headers so the rest of a wide column stays native.
+    if role == Role::Header {
+        let max_w = dpi_px(320, dpi);
+        if r - l > max_w {
+            r = l + max_w;
+        }
+        let mid = (top + bottom) / 2;
+        let half = dpi_px(11, dpi);
+        t = (mid - half).max(top + inset);
+        b = (mid + half).min(bottom - inset);
+    }
+    if role == Role::Heading {
+        // Cover the original heading glyphs instead of a thin caption strip.
+        t = top + inset;
+        b = bottom - inset;
+    } else if matches!(role, Role::Button | Role::List) && (bottom - top) > dpi_px(52, dpi) {
+        // Template cards keep the caption on the bottom edge.
+        b = bottom - inset;
+        t = (b - dpi_px(26, dpi)).max(top + inset);
+    } else if role != Role::Header && height > dpi_px(28, dpi) {
+        let mid = (t + b) / 2;
+        let half = dpi_px(12, dpi).min((b - t) / 2);
+        t = mid - half;
+        b = mid + half;
+    }
+    Some(Placement {
+        left: l,
+        top: t,
+        right: r,
+        bottom: b,
+        align,
+        font_px: dpi_px(font_unscaled, dpi),
+        weight,
+        pad_left,
+    })
+}
+
+fn text_tree_sized(
+    text: &str,
+    weight: u16,
+    fill: &str,
+    size: f32,
+    opt: &usvg::Options,
+) -> Option<usvg::Tree> {
+    let text = text
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;");
+    let svg = format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="2500" height="120"><text x="2" y="{}" font-family="Segoe UI, Inter, Arial, DejaVu Sans" font-weight="{weight}" font-size="{size}" fill="{fill}">{text}</text></svg>"##,
+        size + 8.
+    );
+    usvg::Tree::from_str(&svg, opt).ok()
+}
+
+/// Opaque, native-looking label: sampled host background, high-contrast Segoe UI,
+/// no border or drop shadow.
+pub fn seamless(
+    w: usize,
+    h: usize,
+    text: &str,
+    bg: [u8; 3],
+    placed: Placement,
+    opt: &usvg::Options,
+) -> Option<sk::Pixmap> {
+    if w < 10 || h < 9 || text.is_empty() {
+        return None;
+    }
+    let ink = contrast_ink(bg);
+    let fill = format!("#{:02x}{:02x}{:02x}", ink[0], ink[1], ink[2]);
+    let mut size = placed.font_px.max(9) as f32;
+    let pad = placed.pad_left.max(2) as f32;
+    let align = placed.align;
+    let weight = placed.weight;
+    let tree = loop {
+        let tree = text_tree_sized(text, weight, &fill, size, opt)?;
+        let bb = tree.root().abs_bounding_box();
+        if bb.width() <= 0. || bb.height() <= 0. {
+            return None;
+        }
+        if bb.width() <= w as f32 - pad - 4. && bb.height() <= h as f32 - 1. {
+            break tree;
+        }
+        // Keep neighboring labels on one readable size; skip rather than paint
+        // microscopic clipped fragments.
+        if size <= placed.font_px.max(10) as f32 {
+            return None;
+        }
+        size -= 1.;
+    };
+    let bb = tree.root().abs_bounding_box();
+    if bb.width() > w as f32 - 2. || bb.height() > h as f32 + 2. {
+        return None;
+    }
+    let mut pix = sk::Pixmap::new(w as u32, h as u32)?;
+    pix.fill(sk::Color::from_rgba8(bg[0], bg[1], bg[2], 255));
+    let x = match align {
+        Align::Left => pad - bb.x(),
+        Align::Center => (w as f32 - bb.width()) / 2. - bb.x(),
+    };
+    let y = (h as f32 - bb.height()) / 2. - bb.y();
+    resvg::render(
+        &tree,
+        sk::Transform::from_row(1., 0., 0., 1., x, y),
+        &mut pix.as_mut(),
+    );
+    Some(pix)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -259,5 +789,228 @@ mod tests {
                 }
             }
         }
+    }
+
+    fn solid(w: usize, h: usize, bg: [u8; 3]) -> Vec<u8> {
+        let mut buf = vec![0u8; w * h * 4];
+        for p in buf.as_chunks_mut::<4>().0 {
+            p[0] = bg[2];
+            p[1] = bg[1];
+            p[2] = bg[0];
+            p[3] = 255;
+        }
+        buf
+    }
+
+    #[test]
+    fn sample_edges_ignore_interior_text() {
+        let (w, h) = (80usize, 24usize);
+        let bg = [230u8, 230, 230];
+        let mut buf = solid(w, h, bg);
+        for y in 6..18 {
+            for x in 20..60 {
+                let i = (y * w + x) * 4;
+                buf[i] = 20;
+                buf[i + 1] = 20;
+                buf[i + 2] = 20;
+            }
+        }
+        let sampled = sample_background(&buf, w, h, 0, 0, w as i32, h as i32);
+        assert!(sampled[0].abs_diff(bg[0]) < 8);
+        assert!(sampled[1].abs_diff(bg[1]) < 8);
+        let ink = contrast_ink(sampled);
+        assert!(luma(ink) < 400);
+        let dark = contrast_ink([32, 36, 40]);
+        assert_eq!(dark, [255, 255, 255]);
+        let tinted = sample_background(&solid(40, 16, [198, 214, 232]), 40, 16, 0, 0, 40, 16);
+        assert!(tinted[2] > tinted[0]);
+        assert_eq!(contrast_ink(tinted), [27, 27, 27]);
+    }
+
+    #[test]
+    fn contrast_covers_light_gray_and_dark() {
+        assert_eq!(contrast_ink([255, 255, 255]), [27, 27, 27]);
+        assert_eq!(contrast_ink([243, 243, 243]), [27, 27, 27]);
+        assert_eq!(contrast_ink([180, 180, 180]), [27, 27, 27]);
+        assert_eq!(contrast_ink([45, 45, 48]), [255, 255, 255]);
+        assert_eq!(contrast_ink([0, 99, 177]), [255, 255, 255]);
+    }
+
+    #[test]
+    fn layout_sidebar_tabs_and_headings() {
+        let sidebar = place(Role::Sidebar, 0, 40, 180, 80, 96, 0).unwrap();
+        assert_eq!(sidebar.align, Align::Left);
+        assert!(sidebar.left >= 2);
+        assert!(sidebar.right <= 178);
+        assert!(sidebar.font_px >= 12);
+        let tab = place(Role::Tab, 200, 10, 280, 36, 96, 0).unwrap();
+        assert_eq!(tab.align, Align::Center);
+        let heading = place(Role::Heading, 220, 20, 420, 72, 96, 0).unwrap();
+        assert!(heading.font_px >= 18);
+        assert!(heading.bottom - heading.top > tab.bottom - tab.top);
+        let header = place(Role::Header, 240, 120, 900, 148, 96, 0).unwrap();
+        assert_eq!(header.align, Align::Left);
+        assert!(header.right - header.left <= 320);
+        let card = place(Role::Button, 240, 80, 380, 230, 96, 0).unwrap();
+        assert!(card.top > 160);
+        let icon = place(Role::Sidebar, 0, 40, 180, 80, 96, 28).unwrap();
+        assert!(icon.left >= sidebar.left + 20);
+        assert_eq!(role_for(50019, 70, 24, 200, 1200), Role::Tab);
+        assert_eq!(role_for(50035, 640, 22, 240, 1200), Role::Header);
+        assert_eq!(role_for(50000, 168, 40, 8, 1200), Role::Sidebar);
+        assert_eq!(role_for(50020, 160, 48, 240, 1200), Role::Heading);
+        assert_eq!(role_for(50000, 64, 66, 80, 1200), Role::Button);
+        assert_eq!(role_for(50020, 160, 28, 240, 1200), Role::Header);
+    }
+
+    #[test]
+    fn skip_value_controls_and_icon_only_buttons() {
+        assert!(value_control(KIND_COMBOBOX));
+        assert!(value_control(KIND_EDIT));
+        assert!(value_control(KIND_SPINNER));
+        assert!(value_control(KIND_DOCUMENT));
+        assert!(!value_control(KIND_BUTTON));
+        assert!(skip_overlay(KIND_COMBOBOX, 140, 22, "Font", 96));
+        assert!(skip_overlay(KIND_EDIT, 80, 22, "Search", 96));
+        assert!(icon_only(KIND_BUTTON, 22, 22, "Bold", 96));
+        assert!(icon_only(KIND_BUTTON, 24, 22, "Italic", 96));
+        assert!(icon_only(KIND_SPLIT_BUTTON, 28, 22, "Underline", 96));
+        assert!(icon_only(KIND_BUTTON, 48, 40, "Paste", 96));
+        assert!(!icon_only(KIND_BUTTON, 72, 22, "Copy", 96));
+        assert!(!skip_overlay(KIND_BUTTON, 88, 22, "Format Painter", 96));
+        assert!(!skip_overlay(50019, 54, 24, "Home", 96));
+    }
+
+    #[test]
+    fn dedupe_split_button_keeps_text_label() {
+        let kept = dedupe_hits(vec![
+            OverlayHit {
+                left: 8,
+                top: 40,
+                right: 62,
+                bottom: 108,
+                kind: KIND_SPLIT_BUTTON,
+                text: "Буулгах".into(),
+            },
+            OverlayHit {
+                left: 10,
+                top: 42,
+                right: 60,
+                bottom: 78,
+                kind: KIND_BUTTON,
+                text: "Буулгах".into(),
+            },
+            OverlayHit {
+                left: 10,
+                top: 84,
+                right: 60,
+                bottom: 106,
+                kind: KIND_BUTTON,
+                text: "Буулгах".into(),
+            },
+        ]);
+        assert_eq!(kept.len(), 1);
+        assert!(kept[0].right - kept[0].left >= kept[0].bottom - kept[0].top);
+        let band = text_band(KIND_SPLIT_BUTTON, 8, 40, 62, 108, 96);
+        assert!(band.1 >= 80);
+        assert_eq!(band.3, 108);
+    }
+
+    #[test]
+    fn uniform_row_fonts_stay_readable() {
+        let copy = place(Role::Button, 70, 40, 134, 106, 96, 0).unwrap();
+        let cut = place(Role::Button, 140, 40, 210, 62, 96, 0).unwrap();
+        assert_eq!(copy.font_px, 12);
+        assert_eq!(cut.font_px, 12);
+        assert_eq!(copy.font_px, cut.font_px);
+        let home = place(Role::Tab, 40, 4, 96, 28, 96, 0).unwrap();
+        let help = place(Role::Tab, 520, 4, 574, 28, 96, 0).unwrap();
+        assert_eq!(home.font_px, 12);
+        assert_eq!(help.font_px, 12);
+        let row = row_font_px(&[(52, "Нүүр"), (50, "Тусламж"), (64, "Оруулах")], 96);
+        assert!((10..=12).contains(&(row * 96 / 96)));
+        assert!(row >= 10);
+        assert!(same_row(4, 28, 6, 28));
+        assert!(!label_fits("Формат хуулах", 36, 12));
+        assert!(label_fits("Хуулах", 72, 12));
+        let heading = place(Role::Heading, 220, 20, 420, 72, 96, 0).unwrap();
+        assert!(heading.font_px >= 18);
+        assert!(heading.font_px <= 28);
+    }
+
+    #[test]
+    fn icon_width_and_crop_and_diff() {
+        let (w, h) = (120usize, 32usize);
+        let bg = [243u8, 243, 243];
+        let mut buf = solid(w, h, bg);
+        for y in 8..24 {
+            for x in 8..24 {
+                let i = (y * w + x) * 4;
+                buf[i] = 40;
+                buf[i + 1] = 90;
+                buf[i + 2] = 180;
+            }
+        }
+        assert!(leading_icon_width(&buf, w, h, bg) >= 20);
+        assert_eq!(leading_icon_width(&solid(w, h, bg), w, h, bg), 0);
+        let cropped = crop(&buf, w, h, 8, 8, 16, 16).unwrap();
+        assert_eq!(cropped.len(), 16 * 16 * 4);
+        assert!(frames_equal(&[1, 2, 3], &[1, 2, 3]));
+        assert!(!frames_equal(&[1, 2, 3], &[1, 2, 4]));
+        let start = std::time::Instant::now();
+        for _ in 0..400 {
+            let _ = sample_background(&buf, w, h, 0, 0, w as i32, h as i32);
+        }
+        assert!(start.elapsed().as_millis() < 250);
+    }
+
+    #[test]
+    fn seamless_matches_host_background() {
+        let opt = crate::skin::fonts();
+        for bg in [[243u8, 243, 243], [32, 32, 32], [198, 214, 232]] {
+            let pix = seamless(
+                140,
+                28,
+                "Нүүр",
+                bg,
+                Placement {
+                    left: 0,
+                    top: 0,
+                    right: 140,
+                    bottom: 28,
+                    align: Align::Left,
+                    font_px: 13,
+                    weight: 400,
+                    pad_left: 8,
+                },
+                &opt,
+            )
+            .unwrap();
+            let p = pix.data();
+            assert_eq!([p[0], p[1], p[2]], bg);
+            let ink = contrast_ink(bg);
+            assert!(pix.data().as_chunks::<4>().0.iter().any(|px| {
+                px[0].abs_diff(ink[0]) < 40 && px[2].abs_diff(ink[2]) < 40 && px[3] == 255
+            }));
+        }
+        let heading = seamless(
+            180,
+            48,
+            "Шинэ",
+            [255, 255, 255],
+            Placement {
+                left: 0,
+                top: 0,
+                right: 180,
+                bottom: 48,
+                align: Align::Left,
+                font_px: 28,
+                weight: 600,
+                pad_left: 2,
+            },
+            &opt,
+        )
+        .unwrap();
+        assert_eq!(heading.width(), 180);
     }
 }

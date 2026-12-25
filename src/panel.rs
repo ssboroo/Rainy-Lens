@@ -53,30 +53,63 @@ pub(crate) unsafe fn paint(hwnd: HWND, mut pix: resvg::tiny_skia::Pixmap) -> Res
     b.bmiHeader.biBitCount = 32;
     let mut ptr = std::ptr::null_mut();
     let bmp = CreateDIBSection(None, &b, DIB_RGB_COLORS, &mut ptr, None, 0)?;
+    struct Bitmap(HBITMAP);
+    impl Drop for Bitmap {
+        fn drop(&mut self) {
+            unsafe {
+                if !self.0.is_invalid() {
+                    let _ = DeleteObject(self.0);
+                }
+            }
+        }
+    }
+    let bmp = Bitmap(bmp);
+    if ptr.is_null() {
+        return Err("Overlay bitmap unavailable".into());
+    }
     std::ptr::copy_nonoverlapping(pix.data().as_ptr(), ptr.cast(), pix.data().len());
     let mem = CreateCompatibleDC(None);
-    let old = SelectObject(mem, bmp);
+    if mem.is_invalid() {
+        return Err("Overlay DC unavailable".into());
+    }
+    struct MemoryDc {
+        dc: HDC,
+        previous: HGDIOBJ,
+    }
+    impl Drop for MemoryDc {
+        fn drop(&mut self) {
+            unsafe {
+                if !self.dc.is_invalid() {
+                    if !self.previous.is_invalid() {
+                        let _ = SelectObject(self.dc, self.previous);
+                    }
+                    let _ = DeleteDC(self.dc);
+                }
+            }
+        }
+    }
+    let previous = SelectObject(mem, bmp.0);
+    let mem = MemoryDc { dc: mem, previous };
+    if previous.is_invalid() {
+        return Err("Overlay bitmap select failed".into());
+    }
     let blend = BLENDFUNCTION {
         BlendOp: 0,
         BlendFlags: 0,
         SourceConstantAlpha: 255,
         AlphaFormat: 1,
     };
-    let ok = UpdateLayeredWindow(
+    UpdateLayeredWindow(
         hwnd,
         None,
         None,
         Some(&size),
-        mem,
+        mem.dc,
         Some(&POINT::default()),
         COLORREF(0),
         Some(&blend),
         ULW_ALPHA,
-    );
-    let _ = SelectObject(mem, old);
-    let _ = DeleteDC(mem);
-    let _ = DeleteObject(bmp);
-    ok?;
+    )?;
     Ok(())
 }
 
@@ -132,6 +165,25 @@ unsafe fn select_region() -> Option<RECT> {
     let mut m = MSG::default();
     let _ = SetCapture(h);
     let dc = GetDC(h);
+    struct RegionDc {
+        hwnd: HWND,
+        dc: HDC,
+    }
+    impl Drop for RegionDc {
+        fn drop(&mut self) {
+            unsafe {
+                if !self.dc.is_invalid() {
+                    ReleaseDC(self.hwnd, self.dc);
+                }
+            }
+        }
+    }
+    let dc = RegionDc { hwnd: h, dc };
+    if dc.dc.is_invalid() {
+        let _ = ReleaseCapture();
+        let _ = DestroyWindow(h);
+        return None;
+    }
     while GetMessageW(&mut m, None, 0, 0).0 > 0 {
         if m.message == WM_RBUTTONDOWN
             || m.message == WM_KEYDOWN
@@ -153,7 +205,7 @@ unsafe fn select_region() -> Option<RECT> {
                 bottom: a.y.max(b.y),
             };
             if let Some(r) = last {
-                let _ = DrawFocusRect(dc, &r);
+                let _ = DrawFocusRect(dc.dc, &r);
             }
             if m.message == WM_LBUTTONUP {
                 if rc.right - rc.left > 8 && rc.bottom - rc.top > 8 {
@@ -163,13 +215,13 @@ unsafe fn select_region() -> Option<RECT> {
             }
             let mut local = rc;
             let _ = OffsetRect(&mut local, -ox, -oy);
-            let _ = DrawFocusRect(dc, &local);
+            let _ = DrawFocusRect(dc.dc, &local);
             last = Some(local);
         }
         let _ = TranslateMessage(&m);
         DispatchMessageW(&m);
     }
-    ReleaseDC(h, dc);
+    drop(dc);
     let _ = ReleaseCapture();
     let _ = DestroyWindow(h);
     chosen
@@ -256,6 +308,7 @@ impl Panels {
         ui.refresh()?;
         let _ = ShowWindow(main, SW_SHOW);
         let _ = ShowWindow(mini, SW_SHOWNOACTIVATE);
+        let _ = SetForegroundWindow(main);
         Ok(ui)
     }
     pub unsafe fn refresh(&self) -> Result<()> {

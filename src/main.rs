@@ -99,10 +99,16 @@ fn run() -> Result<()> {
 }
 
 fn main() {
+    #[cfg(windows)]
+    desktop::install_panic_hook();
     if let Err(e) = run() {
         #[cfg(windows)]
-        if std::env::args_os().len() == 1 {
-            desktop::notice(&format!("Алдаа • {e}"));
+        {
+            let message = format!("Алдаа • {e}");
+            crate::settings::log_startup(&message);
+            if std::env::args_os().len() == 1 {
+                desktop::notice(&message);
+            }
         }
         eprintln!("{e}");
         std::process::exit(1)
@@ -171,5 +177,28 @@ mod tests {
             lens.lookup("&Save As...", None).unwrap().as_deref(),
             Some("Өөр нэрээр хадгалах")
         );
+        assert_eq!(
+            lens.lookup("Blank document", None).unwrap().as_deref(),
+            Some("Хоосон баримт")
+        );
+        assert_eq!(
+            lens.lookup("Recent", None).unwrap().as_deref(),
+            Some("Сүүлийн")
+        );
+        assert_eq!(
+            lens.lookup("Pinned", None).unwrap().as_deref(),
+            Some("Бэхэлсэн")
+        );
+        assert_eq!(crate::terms::caption("more"), Some("Бусад"));
+        assert_eq!(crate::terms::caption("name"), Some("Нэр"));
+        assert_eq!(crate::terms::caption("file"), Some("Файл"));
+        assert_eq!(crate::terms::caption("clipboard"), Some("Санах ой"));
+        assert_eq!(crate::terms::caption("editing"), Some("Засах"));
+        assert_eq!(crate::terms::caption("slides"), Some("Слайд"));
+        assert_eq!(crate::terms::caption("tables"), Some("Хүснэгт"));
+        assert_eq!(crate::terms::caption("illustrations"), Some("Зураглал"));
+        assert_eq!(crate::terms::caption("alignment"), Some("Тэгшлэлт"));
+        assert_eq!(crate::terms::caption("number"), Some("Тоо"));
+        assert_eq!(crate::terms::caption("cells"), Some("Нүд"));
     }
 }

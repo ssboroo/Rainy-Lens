@@ -1,5 +1,29 @@
 # Changelog
 
+## v1.0.0 production — 2026-12-25
+
+- GitHub Release `v1.0.0` ships `Rainy-Lens-Setup.exe` and `SHA256SUMS.txt`.
+- Publish with a `v*` tag or the Release workflow `workflow_dispatch` (`tag` defaults to `v1.0.0`).
+- Word and Office Ribbon captions resolve as visible labels: File → Файл, Clipboard → Санах ой, Font → Фонт, Paragraph → Догол мөр, Styles → Загварууд, Editing → Засах, Undo → Буцаах, Slides → Слайд, Tables → Хүснэгт, Illustrations → Зураглал, Alignment → Тэгшлэлт, Number → Тоо, Cells → Нүд.
+- ComboBox, Edit, Spinner, Document values and icon-only ribbon buttons stay uncovered.
+- Frame sampling, overlay painting, and region selection free GDI DCs, bitmaps, and fonts on every path.
+- `rainy-lens.log` rotates after 1 MB. Uninstall asks in Mongolian to quit with Ctrl+Alt+Q.
+
+## 1.0.2 — 2026-12-25
+
+- Auto overlays sample the host window once per frame and paint translated labels on the matching background with contrast-aware Segoe UI.
+- Overlay placement keeps focus rings and leading icons visible, left-aligns sidebar items, and sizes headings so original English is covered.
+- Word Backstage labels such as Blank document, Recent, Name, More, and Pinned resolve through the built-in glossary.
+- Overlays hide immediately when the target window moves, resizes, or scrolls.
+- Combo boxes, edits, and icon-only ribbon buttons stay uncovered; split-button parents no longer double-paint; ribbon labels share one readable font size.
+
+## 1.0.1 — 2026-12-25
+
+- Fixed AI pack installation under isolated embeddable Python (`safezip` import).
+- Core Windows binaries no longer depend on MinGW or MSVC redistributable DLLs.
+- Launch shows the main window, restores an existing instance, and reports startup errors in a dialog and `rainy-lens.log`.
+- Optional AI install writes `ai-install.log` and bundles the VC++ runtime DLLs needed by CTranslate2.
+
 ## 1.0.0 — 2026-12-25
 
 - Licensed under Apache License 2.0. Copyright 2026 Boroo Boldkhuu / ssboroo.
