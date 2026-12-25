@@ -14,11 +14,17 @@ pub fn fonts() -> usvg::Options<'static> {
         let root =
             std::path::PathBuf::from(std::env::var_os("WINDIR").unwrap_or("C:\\Windows".into()))
                 .join("Fonts");
-        for name in ["segoeui.ttf", "segoeuib.ttf", "segoeuisl.ttf", "arial.ttf"] {
+        for name in [
+            "segoeui.ttf",
+            "segoeuib.ttf",
+            "segoeuisl.ttf",
+            "arial.ttf",
+            "arialuni.ttf",
+            "seguisym.ttf",
+        ] {
             let _ = o.fontdb_mut().load_font_file(root.join(name));
         }
     }
-    #[cfg(not(windows))]
     o.fontdb_mut().load_system_fonts();
     o
 }

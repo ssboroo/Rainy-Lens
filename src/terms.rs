@@ -161,6 +161,26 @@ pub const LANG: [(&str, &str, &str); 5] = [
     ("JA", "Япон", "ja-JP"),
     ("KO", "Солонгос", "ko-KR"),
 ];
+pub fn normalize_label(label: &str) -> String {
+    let raw = label.split('\t').next().unwrap_or(label).trim();
+    let mut out = String::new();
+    let mut chars = raw.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch == '&' {
+            if chars.peek() == Some(&'&') {
+                chars.next();
+                out.push('&');
+            }
+            continue;
+        }
+        out.push(ch);
+    }
+    out.trim()
+        .trim_end_matches(['.', '…', ':', '⋯'])
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
 pub fn detect(label: &str) -> usize {
     let mut counts = [0usize; 5];
     for ch in label.chars() {
@@ -195,13 +215,10 @@ pub fn resolve(label: &str, preferred: usize) -> Option<String> {
     english(label, preferred).or_else(|| english(label, detect(label)))
 }
 pub fn english(label: &str, lang: usize) -> Option<String> {
-    let s = label
-        .split('\t')
-        .next()?
-        .trim()
-        .trim_end_matches(['.', '…', ':'])
-        .replace('&', "")
-        .to_lowercase();
+    let s = normalize_label(label).to_lowercase();
+    if s.is_empty() {
+        return None;
+    }
     if lang == 0 {
         return Some(s);
     }
@@ -278,6 +295,9 @@ mod tests {
         assert_eq!(detect("홈"), 4);
         assert_eq!(resolve("Главная", 0).as_deref(), Some("home"));
         assert_eq!(resolve("Home", 1).as_deref(), Some("home"));
+        assert_eq!(normalize_label("&File..."), "File");
+        assert_eq!(normalize_label("Save && Exit:"), "Save & Exit");
+        assert_eq!(english("&Home\tCtrl+H", 0).as_deref(), Some("home"));
     }
     #[test]
     fn word_ribbon() {

@@ -22,7 +22,7 @@ pub fn notice(text: &str) {
         MessageBoxW(
             None,
             &HSTRING::from(text),
-            w!("RAINY LENS  •  Beta"),
+            w!("RAINY LENS"),
             MB_OK | MB_ICONINFORMATION,
         );
     }
@@ -137,6 +137,7 @@ unsafe fn popup(point: POINT, text: &str) -> Result<Popup> {
 pub fn run(path: PathBuf) -> Result<()> {
     let db = Lens::open(&path)?;
     let dir = path.parent().ok_or("Install directory")?.to_path_buf();
+    crate::settings::log(&dir, "startup");
     let installed = dir.join("ai/python.exe").is_file();
     let saved = crate::settings::load(
         &dir,

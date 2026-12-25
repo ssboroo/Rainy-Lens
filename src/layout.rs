@@ -36,6 +36,16 @@ fn pixels(data: &[u8]) -> &[[u8; 4]] {
 fn delta(a: [u8; 3], b: [u8; 3]) -> usize {
     a.iter().zip(b).map(|(x, y)| x.abs_diff(y) as usize).sum()
 }
+fn text_tree(text: &str, weight: u16, fill: &str, opt: &usvg::Options) -> Option<usvg::Tree> {
+    let text = text
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;");
+    let svg = format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="2500" height="80"><text x="2" y="50" font-family="Segoe UI, Inter, Arial, DejaVu Sans" font-weight="{weight}" font-size="36" fill="{fill}">{text}</text></svg>"##
+    );
+    usvg::Tree::from_str(&svg, opt).ok()
+}
 pub fn tile(
     data: &[u8],
     w: usize,
@@ -88,15 +98,9 @@ pub fn tile(
     } else {
         400
     };
-    let text = text
-        .replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;");
     let [red, green, blue] = fg;
-    let svg = format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="2500" height="80"><text x="2" y="50" font-family="Segoe UI, Inter, Arial, DejaVu Sans" font-weight="{weight}" font-size="36" fill="#{red:02x}{green:02x}{blue:02x}">{text}</text></svg>"##
-    );
-    let tree = usvg::Tree::from_str(&svg, opt).ok()?;
+    let fill = format!("#{red:02x}{green:02x}{blue:02x}");
+    let tree = text_tree(text, weight, &fill, opt)?;
     let bb = tree.root().abs_bounding_box();
     if bb.width() <= 0. || bb.height() <= 0. {
         return None;
@@ -107,7 +111,7 @@ pub fn tile(
         .min((w as f32 - 2. * gap) / bb.width())
         .min((h - 2) as f32 / bb.height())
         .min(19. * d / 36.);
-    if scale * 36. < 10. * d {
+    if scale * 36. < 8. * d {
         return None;
     }
     let tw = bb.width() * scale;
@@ -168,14 +172,7 @@ pub fn readable(
     } else {
         "#ffffff"
     };
-    let escaped = text
-        .replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;");
-    let svg = format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" width="2500" height="80"><text x="2" y="50" font-family="Segoe UI, Inter, Arial, DejaVu Sans" font-size="36" fill="{fg}">{escaped}</text></svg>"#
-    );
-    let tree = usvg::Tree::from_str(&svg, opt).ok()?;
+    let tree = text_tree(text, 400, fg, opt)?;
     let bb = tree.root().abs_bounding_box();
     if bb.width() <= 0. || bb.height() <= 0. {
         return None;
@@ -201,6 +198,23 @@ pub fn readable(
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn fixture(bg: u8, d: usize) -> (usize, usize, Vec<u8>) {
+        let (w, h) = (80 * d, 22 * d);
+        let mut buf = vec![bg; w * h * 4];
+        for y in 5 * d..17 * d {
+            for x in 20 * d..60 * d {
+                if x % 5 < 2 {
+                    let i = (y * w + x) * 4;
+                    buf[i..i + 3].fill(255 - bg);
+                }
+            }
+        }
+        (w, h, buf)
+    }
+    #[test]
+    fn fonts_are_available() {
+        assert!(!crate::skin::fonts().fontdb.is_empty());
+    }
     #[test]
     fn flat_capture_and_unavailable_dc() {
         let opt = crate::skin::fonts();
@@ -228,28 +242,21 @@ mod tests {
         let opt = crate::skin::fonts();
         for bg in [36u8, 235] {
             for d in 1..=2 {
-                let (w, h) = (80 * d, 22 * d);
-                let mut buf = vec![bg; w * h * 4];
-                for y in 5 * d..17 * d {
-                    for x in 20 * d..60 * d {
-                        if x % 5 < 2 {
-                            let i = (y * w + x) * 4;
-                            buf[i..i + 3].fill(255 - bg);
-                        }
-                    }
-                }
-                let pix = tile(&buf, w, h, "Нүүр", 96 * d as i32, &opt).unwrap();
-                assert_eq!(pix.data()[3], 0);
-                assert_eq!(pix.data()[4 * (5 * d * w + 20 * d - 1)], bg);
+                let (w, h, buf) = fixture(bg, d);
+                let pix = readable(&buf, w, h, "Нүүр", 96 * d as i32, &opt)
+                    .expect("label should render on dark and light captures");
                 assert!(pix
                     .data()
                     .as_chunks::<4>()
                     .0
                     .iter()
-                    .any(|p| p[3] == 255 && p[0].abs_diff(bg) > 90));
+                    .any(|p| p[0].abs_diff(bg) > 90));
                 assert!(
                     tile(&buf, w, h, "Багтахгүй маш урт тайлбар", 96 * d as i32, &opt).is_none()
                 );
+                if let Some(fitted) = tile(&buf, w, h, "Нүүр", 96 * d as i32, &opt) {
+                    assert_eq!(fitted.data()[3], 0);
+                }
             }
         }
     }

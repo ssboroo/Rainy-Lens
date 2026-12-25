@@ -27,3 +27,5 @@ jobs:
           test "$(./target/release/rainy-lens dist/lexicon.sqlite3 File)" = "Файл"
           test "$(./target/release/rainy-lens dist/lexicon.sqlite3 Save)" = "Хадгалах"
           test "$(./target/release/rainy-lens dist/lexicon.sqlite3 'Save As')" = "Өөр нэрээр хадгалах"
+          test "$(./target/release/rainy-lens dist/lexicon.sqlite3 '&File...')" = "Файл"
+          python3 scripts/bench_lookup.py dist/lexicon.sqlite3

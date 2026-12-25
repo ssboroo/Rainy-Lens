@@ -1,6 +1,6 @@
 # Rainy Lens — Architecture baseline (proposed)
 
-Status: long-term design baseline. Rainy Lens 0.6.0 implements a smaller native Windows host; this workspace split is not the current crate layout. No runtime claims in this document are validated. Windows 10/11 x64 first; offline-first, Mongolian-first. All other platforms and languages require explicit qualification.
+Status: long-term design baseline. Rainy Lens 1.0.0 implements a smaller native Windows host; this workspace split is not the current crate layout. No runtime claims in this document are validated. Windows 10/11 x64 first; offline-first, Mongolian-first. All other platforms and languages require explicit qualification.
 
 ## System boundaries
 

@@ -1,8 +1,11 @@
 use crate::skin::State;
 use std::{
     fs,
+    io::Write,
     path::{Path, PathBuf},
 };
+
+const SCHEMA: u32 = 1;
 
 fn path(dir: &Path) -> PathBuf {
     dir.join("settings.txt")
@@ -17,6 +20,11 @@ pub fn load(dir: &Path, mut state: State) -> State {
             continue;
         };
         match key.trim() {
+            "version" => {
+                if value.trim().parse::<u32>().ok() != Some(SCHEMA) {
+                    return state;
+                }
+            }
             "lang" => {
                 if let Ok(lang) = value.trim().parse::<usize>() {
                     if lang < crate::terms::LANG.len() {
@@ -43,13 +51,25 @@ pub fn load(dir: &Path, mut state: State) -> State {
 
 pub fn save(dir: &Path, state: State) {
     let body = format!(
-        "lang={}\nmode={}\nocr={}\nai={}\n",
+        "version={SCHEMA}\nlang={}\nmode={}\nocr={}\nai={}\n",
         state.lang,
         state.mode,
         u8::from(state.ocr),
         u8::from(state.ai)
     );
-    let _ = fs::write(path(dir), body);
+    let dest = path(dir);
+    let tmp = dir.join("settings.txt.tmp");
+    if fs::write(&tmp, body).is_ok() {
+        let _ = fs::remove_file(&dest);
+        let _ = fs::rename(&tmp, dest);
+    }
+}
+
+pub fn log(dir: &Path, message: &str) {
+    let path = dir.join("rainy-lens.log");
+    if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(path) {
+        let _ = writeln!(file, "{message}");
+    }
 }
 
 #[cfg(windows)]
@@ -98,9 +118,23 @@ mod tests {
             (loaded.lang, loaded.mode, loaded.ocr, loaded.ai),
             (3, 2, false, false)
         );
+        fs::write(path(&dir), "version=99\nlang=1\nmode=1\nocr=0\nai=0\n").unwrap();
+        let loaded = load(
+            &dir,
+            State {
+                power: false,
+                mode: 0,
+                lang: 0,
+                ai: false,
+                ocr: true,
+            },
+        );
+        assert_eq!((loaded.lang, loaded.mode, loaded.ocr), (0, 0, true));
         fs::write(path(&dir), "lang=99\nmode=8\nocr=1\nai=1\n").unwrap();
         let loaded = load(&dir, loaded);
-        assert_eq!((loaded.lang, loaded.mode, loaded.ocr), (3, 2, true));
+        assert_eq!((loaded.lang, loaded.mode, loaded.ocr), (0, 0, true));
+        log(&dir, "settings-ok");
+        assert!(dir.join("rainy-lens.log").exists());
         let _ = fs::remove_dir_all(&dir);
     }
 }

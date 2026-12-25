@@ -1,4 +1,4 @@
-name: Windows beta
+name: Windows
 on:
   workflow_dispatch:
   pull_request:
@@ -37,8 +37,8 @@ jobs:
           if (!(Test-Path $nsis)) { choco install nsis -y --no-progress }
           & $nsis beta/setup.nsi
           if ($LASTEXITCODE) { throw 'NSIS failed' }
-          $dest = Join-Path $env:LOCALAPPDATA 'Programs/RainyLensBeta'
-          $p = Start-Process dist/Rainy-Lens-Beta-Setup.exe -ArgumentList '/S' -Wait -PassThru
+          $dest = Join-Path $env:LOCALAPPDATA 'Programs/RainyLens'
+          $p = Start-Process dist/Rainy-Lens-Setup.exe -ArgumentList '/S' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw 'Setup failed' }
           Push-Location $dest
           try {
@@ -54,8 +54,11 @@ jobs:
             Pop-Location
             Start-Process "$dest/Uninstall.exe" -ArgumentList '/S' -Wait
           }
+          Get-FileHash dist/Rainy-Lens-Setup.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  Rainy-Lens-Setup.exe" } | Set-Content dist/SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: rainy-lens-x64-unsigned-preview
-          path: dist/Rainy-Lens-Beta-Setup.exe
+          name: rainy-lens-windows-setup
+          path: |
+            dist/Rainy-Lens-Setup.exe
+            dist/SHA256SUMS
           if-no-files-found: error

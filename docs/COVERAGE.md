@@ -1,6 +1,6 @@
 # Rainy Lens coverage matrix
 
-This matrix describes the 0.6.0 Windows beta. It is not a claim of universal application or language support.
+This matrix describes Rainy Lens 1.0.0. It is not a claim of universal application or language support.
 
 | Surface | Status | Notes |
 |---|---|---|

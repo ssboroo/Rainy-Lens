@@ -49,6 +49,7 @@ class InstallerFiles(unittest.TestCase):
     def test_installer_ships_safezip(self):
         nsi = (ROOT / "beta/setup.nsi").read_text(encoding="utf-8")
         self.assertIn('File "safezip.py"', nsi)
+        self.assertIn("Rainy-Lens-Setup.exe", nsi)
         self.assertTrue((ROOT / "beta/safezip.py").is_file())
 
 

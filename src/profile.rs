@@ -13,12 +13,10 @@ pub struct Store {
     cache: HashMap<String, String>,
 }
 
+const CACHE_LIMIT: usize = 2048;
+
 fn norm(value: &str) -> String {
-    value
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-        .to_lowercase()
+    crate::terms::normalize_label(value).to_lowercase()
 }
 
 impl Store {
@@ -52,6 +50,11 @@ impl Store {
         if key.is_empty() || value.is_empty() || value.len() > 512 {
             return;
         }
+        if self.cache.len() >= CACHE_LIMIT {
+            if let Some(oldest) = self.cache.keys().next().cloned() {
+                self.cache.remove(&oldest);
+            }
+        }
         self.cache.insert(norm(key), value.to_owned());
         let _ = write_map(&self.dir.join("cache.txt"), &self.cache);
     }
@@ -74,7 +77,7 @@ impl Store {
         self.excluded.insert(name);
         let mut rows: Vec<_> = self.excluded.iter().cloned().collect();
         rows.sort();
-        let _ = fs::write(self.dir.join("exclude.txt"), rows.join("\n") + "\n");
+        let _ = atomic_write(&self.dir.join("exclude.txt"), &(rows.join("\n") + "\n"));
     }
 
     #[cfg(any(windows, test))]
@@ -150,7 +153,14 @@ fn write_map(path: &Path, map: &HashMap<String, String>) -> std::io::Result<()> 
         .map(|(k, v)| format!("{k}={v}"))
         .collect::<Vec<_>>()
         .join("\n");
-    fs::write(path, body + "\n")
+    atomic_write(path, &(body + "\n"))
+}
+
+fn atomic_write(path: &Path, body: &str) -> std::io::Result<()> {
+    let tmp = path.with_extension("tmp");
+    fs::write(&tmp, body)?;
+    let _ = fs::remove_file(path);
+    fs::rename(tmp, path)
 }
 
 #[cfg(windows)]
@@ -224,6 +234,10 @@ mod tests {
         loaded.clear_exclusions();
         assert!(loaded.cached("please wait").is_none());
         assert!(!loaded.excluded("bitwarden.exe"));
+        for i in 0..CACHE_LIMIT + 3 {
+            loaded.remember(&format!("phrase {i}"), "утга");
+        }
+        assert!(loaded.cache.len() <= CACHE_LIMIT);
         let _ = fs::remove_dir_all(&dir);
     }
 }
