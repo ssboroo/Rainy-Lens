@@ -9,7 +9,7 @@ use windows::{
     Win32::{
         Foundation::*,
         Graphics::Gdi::*,
-        System::Com::*,
+        System::{Com::*, Threading::*},
         UI::{
             Accessibility::*, HiDpi::*, Input::KeyboardAndMouse::*, Shell::*,
             WindowsAndMessaging::*,
@@ -26,6 +26,41 @@ pub fn notice(text: &str) {
             MB_OK | MB_ICONINFORMATION,
         );
     }
+}
+
+pub fn install_panic_hook() {
+    std::panic::set_hook(Box::new(|info| {
+        let message = format!("Алдаа • {info}");
+        crate::settings::log_startup(&message);
+        notice(&message);
+    }));
+}
+
+struct InstanceLock(HANDLE);
+
+impl Drop for InstanceLock {
+    fn drop(&mut self) {
+        unsafe {
+            let _ = CloseHandle(self.0);
+        }
+    }
+}
+
+unsafe fn claim_instance() -> Result<Option<InstanceLock>> {
+    let handle = CreateMutexW(None, true, w!("Local\\RainyLens.SingleInstance"))?;
+    if GetLastError() == ERROR_ALREADY_EXISTS {
+        let existing = FindWindowW(None, w!("RAINY LENS")).unwrap_or_default();
+        if !existing.is_invalid() {
+            let _ = ShowWindow(existing, SW_RESTORE);
+            let _ = ShowWindow(existing, SW_SHOW);
+            let _ = SetForegroundWindow(existing);
+        } else {
+            notice("RAINY LENS аль хэдийн ажиллаж байна.");
+        }
+        let _ = CloseHandle(handle);
+        return Ok(None);
+    }
+    Ok(Some(InstanceLock(handle)))
 }
 
 // Read only a named UI control. Never ask for document content or editable values.
@@ -135,9 +170,13 @@ unsafe fn popup(point: POINT, text: &str) -> Result<Popup> {
 }
 
 pub fn run(path: PathBuf) -> Result<()> {
-    let db = Lens::open(&path)?;
+    crate::settings::log_startup("startup");
+    let db = Lens::open(&path).map_err(|e| {
+        crate::settings::log_startup(&format!("lexicon: {e}"));
+        e
+    })?;
     let dir = path.parent().ok_or("Install directory")?.to_path_buf();
-    crate::settings::log(&dir, "startup");
+    crate::settings::log(&dir, "lexicon opened");
     let installed = dir.join("ai/python.exe").is_file();
     let saved = crate::settings::load(
         &dir,
@@ -243,18 +282,37 @@ pub fn run(path: PathBuf) -> Result<()> {
         }
         RoUninitialize()
     });
-    init.recv_timeout(Duration::from_secs(5))
-        .map_err(|_| "UI Automation эхэлсэнгүй")?;
     unsafe {
+        let Some(_instance) = claim_instance()? else {
+            crate::settings::log(&dir, "already running");
+            return Ok(());
+        };
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        let mut panels = crate::panel::Panels::open(saved, dir.clone())?;
+        crate::settings::log(&dir, "panel opened");
+        if init.recv_timeout(Duration::from_secs(8)).is_err() {
+            crate::settings::log(&dir, "UI Automation did not start");
+            notice("RAINY LENS нээгдлээ. UI Automation эхэлсэнгүй тул зарим орчуулга ажиллахгүй.");
+        }
         let mods = MOD_CONTROL | MOD_ALT | MOD_NOREPEAT;
+        let mut hotkey_failed = false;
         for (i, key) in b"JQKA".iter().enumerate() {
-            RegisterHotKey(None, i as i32 + 1, mods, *key as u32)?;
+            if RegisterHotKey(None, i as i32 + 1, mods, *key as u32).is_err() {
+                hotkey_failed = true;
+                crate::settings::log(
+                    &dir,
+                    &format!("hotkey Ctrl+Alt+{} unavailable", *key as char),
+                );
+            }
         }
         let original_key = RegisterHotKey(None, 5, mods, b'O' as u32).is_ok();
+        if hotkey_failed {
+            notice("Зарим Ctrl+Alt товчлол өөр програмд бүртгэлтэй байна. Цонх болон tray-ээр үргэлжлүүлнэ үү.");
+        }
         let mut peek = false;
-        let mut panels = crate::panel::Panels::open(saved, dir.clone())?;
-        add_tray(panels.main)?;
+        if let Err(e) = add_tray(panels.main) {
+            crate::settings::log(&dir, &format!("tray: {e}"));
+        }
         let mut overlay = crate::auto::Auto::new(&path)?;
         let mut msg = MSG::default();
         let mut generation = 0u64;

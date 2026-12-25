@@ -99,10 +99,16 @@ fn run() -> Result<()> {
 }
 
 fn main() {
+    #[cfg(windows)]
+    desktop::install_panic_hook();
     if let Err(e) = run() {
         #[cfg(windows)]
-        if std::env::args_os().len() == 1 {
-            desktop::notice(&format!("Алдаа • {e}"));
+        {
+            let message = format!("Алдаа • {e}");
+            crate::settings::log_startup(&message);
+            if std::env::args_os().len() == 1 {
+                desktop::notice(&message);
+            }
         }
         eprintln!("{e}");
         std::process::exit(1)

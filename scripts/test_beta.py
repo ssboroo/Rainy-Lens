@@ -51,6 +51,24 @@ class InstallerFiles(unittest.TestCase):
         self.assertIn('File "safezip.py"', nsi)
         self.assertIn("Rainy-Lens-Setup.exe", nsi)
         self.assertTrue((ROOT / "beta/safezip.py").is_file())
+        self.assertIn("ai-install.log", nsi)
+        self.assertIn('"$INSTDIR"', nsi)
+
+    def test_isolated_python_can_import_ai_installer(self):
+        script = ROOT / "beta" / "install_ai.py"
+        result = __import__("subprocess").run(
+            [sys.executable, "-I", str(script), "--check-imports"],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertIn("AI installer imports OK", result.stdout)
+
+    def test_stage_bundles_ai_runtime_dlls(self):
+        stage = (ROOT / "beta/stage.py").read_text(encoding="utf-8")
+        self.assertIn("msvcp140.dll", stage)
+        self.assertIn("bundle_crt", stage)
 
 
 if __name__ == "__main__":

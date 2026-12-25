@@ -29,6 +29,7 @@ VIAddVersionKey "LegalCopyright" "Copyright 2026 Boroo Boldkhuu / ssboroo. Apach
 !define MUI_FINISHPAGE_TEXT "Auto горимд асаах товчийг дарж орчуулах цонх руугаа шилжинэ үү.$\r$\n$\r$\nRAINY STUDIO$\r$\nbusiness@rainy.studio$\r$\n90220101"
 !define MUI_FINISHPAGE_RUN_TEXT "RAINY LENS нээх"
 !insertmacro MUI_PAGE_FINISH
+
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Mongolian"
@@ -57,22 +58,30 @@ Section "RAINY LENS болон офлайн толь" Core
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLens" "DisplayVersion" "1.0.0"
  WriteUninstaller "$INSTDIR\Uninstall.exe"
  CreateDirectory "$SMPROGRAMS\Rainy Lens"
- CreateShortcut "$SMPROGRAMS\Rainy Lens\Rainy Lens.lnk" "$INSTDIR\rainy-lens.exe"
+ CreateShortcut "$SMPROGRAMS\Rainy Lens\Rainy Lens.lnk" "$INSTDIR\rainy-lens.exe" "" "$INSTDIR\rainy-lens.exe" 0 SW_SHOWNORMAL "" "" "$INSTDIR"
  ${If} ${RunningX64}
- CreateShortcut "$SMPROGRAMS\Rainy Lens\Install or check AI.lnk" "$INSTDIR\runtime\python.exe" '-I -u "$INSTDIR\install_ai.py"'
+ CreateShortcut "$SMPROGRAMS\Rainy Lens\Install or check AI.lnk" "$INSTDIR\runtime\python.exe" '-I -u "$INSTDIR\install_ai.py"' "$INSTDIR\runtime\python.exe" 0 SW_SHOWNORMAL "" "" "$INSTDIR"
  ${EndIf}
  CreateShortcut "$SMPROGRAMS\Rainy Lens\Instructions.lnk" "$INSTDIR\START.txt"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLens" "DisplayName" "Rainy Lens 1.0.0"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLens" "UninstallString" '"$INSTDIR\Uninstall.exe"'
 SectionEnd
-Section /o "Desktop дээр дүрс үүсгэх" Shortcut
- CreateShortcut "$DESKTOP\Rainy Lens.lnk" "$INSTDIR\rainy-lens.exe"
+Section "Desktop дээр дүрс үүсгэх" Shortcut
+ CreateShortcut "$DESKTOP\Rainy Lens.lnk" "$INSTDIR\rainy-lens.exe" "" "$INSTDIR\rainy-lens.exe" 0 SW_SHOWNORMAL "" "" "$INSTDIR"
 SectionEnd
 Section /o "Англи–Монгол AI багц (x64, 175 MB)" AI
  IfSilent skip
- MessageBox MB_YESNO "Tsengel-mn/argos-mongolian FP16 (GPL-3.0) загвар болон PyPI багцуудыг татах уу? Өмнө татсан бол шалгана." IDNO skip
+ IfFileExists "$INSTDIR\runtime\python.exe" 0 missing
  ExecWait '"$INSTDIR\runtime\python.exe" -I -u "$INSTDIR\install_ai.py"' $0
  StrCmp $0 0 skip
+ IfFileExists "$INSTDIR\ai-install.log" 0 generic
+ DetailPrint "AI pack installation failed. See $INSTDIR\ai-install.log"
+ MessageBox MB_OK "AI багцыг суулгаж чадсангүй. Шалтгаан: $INSTDIR\ai-install.log$\r$\nStart цэсний Install or check AI хэсгээс дахин оролдоно уу."
+ Goto skip
+ missing:
+ MessageBox MB_OK "AI багцад хэрэгтэй Python runtime олдсонгүй. Rainy Lens-ээ дахин суулгана уу."
+ Goto skip
+ generic:
  MessageBox MB_OK "AI багцыг суулгаж чадсангүй. Start цэсний Install or check AI хэсгээс дахин оролдоно уу."
  skip:
 SectionEnd
