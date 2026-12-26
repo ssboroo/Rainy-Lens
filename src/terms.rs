@@ -665,7 +665,10 @@ fn strip_shortcut_suffix(value: &str) -> String {
         // Strip only an explicit chord, function key or parenthesized hint.
         for n in (1..=9.min(parts.len() - 1)).rev() {
             let tail = &parts[parts.len() - n..];
-            if !tail.windows(2).all(|w| w[0].ends_with('+') || w[1].starts_with('+')) {
+            if !tail
+                .windows(2)
+                .all(|w| w[0].ends_with('+') || w[1].starts_with('+'))
+            {
                 continue;
             }
             let joined = tail.concat();

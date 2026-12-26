@@ -147,8 +147,10 @@ mod tests {
     #[test]
     fn adjacent_buttons_do_not_swallow_each_other() {
         let line = "Save As Print Unknown".split_whitespace();
-        let (n, key, _) = longest(line, |s| terms::caption(&s.to_lowercase()).map(str::to_owned))
-            .unwrap();
+        let (n, key, _) = longest(line, |s| {
+            terms::caption(&s.to_lowercase()).map(str::to_owned)
+        })
+        .unwrap();
         assert_eq!((n, key.as_str()), (2, "Save As"));
         assert!(longest("not in dictionary".split_whitespace(), |_| None).is_none());
     }

@@ -239,15 +239,24 @@ mod tests {
             ("ClipboardHistory", "Түр санах ойн түүх"),
             ("Advanced Settlngs", "Нарийвчилсан тохиргоо"),
             ("Bluetooth & Devices", "Bluetooth ба төхөөрөмж"),
-            ("No profiles were found in your settings.", "Таны тохиргоонд профайл олдсонгүй."),
+            (
+                "No profiles were found in your settings.",
+                "Таны тохиргоонд профайл олдсонгүй.",
+            ),
         ] {
-            assert_eq!(store.optical(&db, raw, 0).as_deref(), Some(expected), "{raw}");
+            assert_eq!(
+                store.optical(&db, raw, 0).as_deref(),
+                Some(expected),
+                "{raw}"
+            );
         }
         for raw in ["private/file.docx", "example.net/p", "123", "Settlngs.json"] {
             assert!(store.optical(&db, raw, 0).is_none(), "{raw}");
         }
         assert!(store.ui_label(&db, "advanced settlngs").is_none());
-        store.glossary.insert("advanced settings".into(), "Минийх".into());
+        store
+            .glossary
+            .insert("advanced settings".into(), "Минийх".into());
         assert_eq!(
             store.optical(&db, "Advanced Settlngs", 0).as_deref(),
             Some("Минийх")
@@ -277,11 +286,12 @@ mod tests {
             db: Connection::open_in_memory().unwrap(),
             ui: Default::default(),
         };
-        db.db.execute_batch(
-            "CREATE TABLE terms(phrase,domain,context,translation);
+        db.db
+            .execute_batch(
+                "CREATE TABLE terms(phrase,domain,context,translation);
              INSERT INTO terms VALUES ('save as','general','','Өөр нэрээр хадгалах');",
-        )
-        .unwrap();
+            )
+            .unwrap();
         assert_eq!(
             loaded.translate(&db, "save as").as_deref(),
             Some("Нэр өгч хадгалах")

@@ -1,0 +1,49 @@
+"""Exercise the same frame protocol and TSV parser as the installed fallback."""
+import io
+import json
+from pathlib import Path
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "beta"))
+import ocr_worker
+
+TSV = """5\t1\t1\t1\t1\t1\t0\t0\t4\t6\t92.6\tSave
+5\t1\t1\t1\t1\t2\t5\t0\t2\t6\t85\tAs
+5\t1\t1\t1\t2\t1\t1\t6\t4\t6\t78\tPrint
+5\t1\t1\t1\t3\t1\t1\t6\t4\t6\t15\tnoise
+5\t1\t1\t1\t4\t1\t8\t0\t10\t6\t95\toutside"""
+
+
+class FakeEngine:
+    calls = 0
+    resets = 0
+
+    def SetImageBytes(self, data, width, height, channels, stride):
+        assert len(data) == width*height and stride == width and channels == 1
+        self.calls += 1
+
+    def GetTSVText(self, page):
+        return TSV
+
+    def Clear(self):
+        self.resets += 1
+
+
+class OfflineOcr(unittest.TestCase):
+    def test_bounded_frames_and_confidence(self):
+        api = FakeEngine()
+        frame = b"8 12\n" + bytes(range(96))
+        out = io.StringIO()
+        ocr_worker.serve(api, io.BytesIO(frame*2), out)
+        self.assertEqual((api.calls, api.resets), (2, 2))
+        replies = [json.loads(row) for row in out.getvalue().splitlines()]
+        self.assertEqual(replies, [[[[0, 0, 4, 6, "Save"], [5, 0, 7, 6, "As"]],
+                                    [[1, 6, 5, 12, "Print"]]]]*2)
+
+    def test_never_process_invalid_or_short_buffers(self):
+        for raw in (b"4097 1\n", b"0 10\n", b"4096 1024\n", b"10 10\nshort"):
+            api = FakeEngine()
+            ocr_worker.serve(api, io.BytesIO(raw), io.StringIO())
+            self.assertEqual(api.calls, 0)
