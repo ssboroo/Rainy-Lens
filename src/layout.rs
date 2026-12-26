@@ -213,6 +213,7 @@ pub enum Role {
     Sidebar,
     Tab,
     Button,
+    Caption,
     Header,
     Heading,
     Menu,
@@ -448,7 +449,7 @@ pub fn estimated_label_width(text: &str, font_px: i32) -> i32 {
     chars * font_px.max(1) / 2 + 8
 }
 
-pub fn icon_only(kind: i32, width: i32, height: i32, english: &str, dpi: i32) -> bool {
+pub fn icon_only(kind: i32, width: i32, height: i32, _english: &str, dpi: i32) -> bool {
     if !matches!(kind, KIND_BUTTON | KIND_SPLIT_BUTTON | KIND_MENU_ITEM) {
         return false;
     }
@@ -458,11 +459,8 @@ pub fn icon_only(kind: i32, width: i32, height: i32, english: &str, dpi: i32) ->
     if w <= 36 && h <= 36 {
         return true;
     }
-    if w <= 52 && h <= 44 && (w - h).abs() <= 20 {
-        return true;
-    }
-    let needed = estimated_label_width(english, 12);
-    needed as f32 > w as f32 * 1.15
+    // A long accessibility name is not evidence that a control is icon-only.
+    w <= 52 && h <= 44 && (w - h).abs() <= 20
 }
 
 pub fn skip_overlay(kind: i32, width: i32, height: i32, english: &str, dpi: i32) -> bool {
@@ -484,10 +482,11 @@ pub fn text_band(
     let width = right - left;
     let height = bottom - top;
     if matches!(kind, KIND_BUTTON | KIND_SPLIT_BUTTON)
-        && height > dpi_px(40, dpi)
-        && height * 4 >= width * 3
+        && height > dpi_px(48, dpi)
+        && height * 2 >= width
     {
-        let band = dpi_px(22, dpi);
+        // Keep both lines under a large ribbon icon within the same overlay.
+        let band = dpi_px(34, dpi).min(height / 2);
         (left, (bottom - band).max(top), right, bottom)
     } else {
         (left, top, right, bottom)
@@ -572,10 +571,6 @@ pub fn row_font_px(widths_and_text: &[(i32, &str)], dpi: i32) -> i32 {
     dpi_px(10, dpi)
 }
 
-pub fn label_fits(text: &str, width: i32, font_px: i32) -> bool {
-    estimated_label_width(text, font_px) <= width && font_px >= 10
-}
-
 pub fn role_for(kind: i32, width: i32, height: i32, left: i32, window_width: i32) -> Role {
     // UIA control type ids used by the Windows host. Kept numeric so Linux tests
     // can exercise placement without the windows crate.
@@ -609,7 +604,11 @@ pub fn place(
     icon_width: i32,
 ) -> Option<Placement> {
     let dpi = dpi.max(96);
-    let inset = dpi_px(2, dpi);
+    let inset = if role == Role::Caption {
+        0
+    } else {
+        dpi_px(2, dpi)
+    };
     let mut l = left + inset;
     let mut t = top + inset;
     let mut r = right - inset;
@@ -626,6 +625,7 @@ pub fn place(
         Role::Header => (Align::Left, 600, dpi_px(4, dpi), 12),
         Role::Tab => (Align::Center, 600, dpi_px(4, dpi), 12),
         Role::Button => (Align::Center, 400, dpi_px(4, dpi), 12),
+        Role::Caption => (Align::Center, 400, 1, 12),
         Role::Menu | Role::List | Role::Sidebar => {
             let icon = icon_width.max(0);
             if icon > 0 {
@@ -656,7 +656,7 @@ pub fn place(
         // Template cards keep the caption on the bottom edge.
         b = bottom - inset;
         t = (b - dpi_px(26, dpi)).max(top + inset);
-    } else if role != Role::Header && height > dpi_px(28, dpi) {
+    } else if !matches!(role, Role::Header | Role::Caption) && height > dpi_px(28, dpi) {
         let mid = (t + b) / 2;
         let half = dpi_px(12, dpi).min((b - t) / 2);
         t = mid - half;
@@ -707,42 +707,78 @@ pub fn seamless(
     }
     let ink = contrast_ink(bg);
     let fill = format!("#{:02x}{:02x}{:02x}", ink[0], ink[1], ink[2]);
-    let mut size = placed.font_px.max(9) as f32;
-    let pad = placed.pad_left.max(2) as f32;
-    let align = placed.align;
-    let weight = placed.weight;
-    let tree = loop {
-        let tree = text_tree_sized(text, weight, &fill, size, opt)?;
-        let bb = tree.root().abs_bounding_box();
-        if bb.width() <= 0. || bb.height() <= 0. {
-            return None;
-        }
-        if bb.width() <= w as f32 - pad - 4. && bb.height() <= h as f32 - 1. {
-            break tree;
-        }
-        // Keep neighboring labels on one readable size; skip rather than paint
-        // microscopic clipped fragments.
-        if size <= placed.font_px.max(10) as f32 {
-            return None;
-        }
-        size -= 1.;
+    let size = placed.font_px.max(9) as f32;
+    let pad = if placed.align == Align::Center {
+        1.
+    } else {
+        placed.pad_left.min(w as i32 / 10).max(1) as f32
     };
-    let bb = tree.root().abs_bounding_box();
-    if bb.width() > w as f32 - 2. || bb.height() > h as f32 + 2. {
+    let available = w as f32 - pad - 1.;
+    let shape = |line: &str| text_tree_sized(line, placed.weight, &fill, size, opt);
+    let whole = shape(text)?;
+    let bounds = whole.root().abs_bounding_box();
+    if bounds.width() <= 0. || bounds.height() <= 0. {
+        return None;
+    }
+    let mut lines = vec![whole];
+    let gap = (size * 0.16).max(1.);
+    let mut widest = bounds.width();
+    let mut block = bounds.height();
+
+    // Measure the actual shaped Cyrillic glyphs. Balance two lines when the
+    // control has room, retaining the same nominal font as the rest of its row.
+    if widest > available && h as f32 >= size * 1.6 {
+        let mut score = (available / widest).min((h as f32 - 1.) / block);
+        let mid = text.len() / 2;
+        let mut splits: Vec<_> = text.match_indices(' ').map(|(i, _)| i).collect();
+        splits.sort_by_key(|i| i.abs_diff(mid));
+        for point in splits.into_iter().take(3) {
+            let (first, last) = text.split_at(point);
+            let a = shape(first.trim())?;
+            let b = shape(last.trim())?;
+            let x = a.root().abs_bounding_box();
+            let y = b.root().abs_bounding_box();
+            let width = x.width().max(y.width());
+            let height = x.height() + gap + y.height();
+            let fit = (available / width).min((h as f32 - 1.) / height);
+            if x.width() > 0. && y.width() > 0. && fit > score {
+                widest = width;
+                block = height;
+                score = fit;
+                lines = vec![a, b];
+                if score >= 1. {
+                    break;
+                }
+            }
+        }
+    }
+
+    // Slightly tighten wide words before reducing height. Never spill into
+    // neighboring controls or paint an empty rectangle over the host text.
+    let sy = 1.0_f32
+        .min((h as f32 - 1.) / block)
+        .min(available / widest / 0.78);
+    let sx = sy.min(available / widest);
+    if sy * size < 7.5 {
         return None;
     }
     let mut pix = sk::Pixmap::new(w as u32, h as u32)?;
     pix.fill(sk::Color::from_rgba8(bg[0], bg[1], bg[2], 255));
-    let x = match align {
-        Align::Left => pad - bb.x(),
-        Align::Center => (w as f32 - bb.width()) / 2. - bb.x(),
-    };
-    let y = (h as f32 - bb.height()) / 2. - bb.y();
-    resvg::render(
-        &tree,
-        sk::Transform::from_row(1., 0., 0., 1., x, y),
-        &mut pix.as_mut(),
-    );
+    let mut top = (h as f32 - block * sy) / 2.;
+    for tree in &lines {
+        let bb = tree.root().abs_bounding_box();
+        let x = match placed.align {
+            Align::Left => pad,
+            Align::Center => (w as f32 - bb.width() * sx) / 2.,
+        } - bb.x() * sx;
+        let y = top - bb.y() * sy;
+        resvg::render(
+            tree,
+            sk::Transform::from_row(sx, 0., 0., sy, x, y),
+            &mut pix.as_mut(),
+        );
+        top += (bb.height() + gap) * sy;
+    }
     Some(pix)
 }
 
@@ -937,7 +973,7 @@ mod tests {
         assert_eq!(kept.len(), 1);
         assert!(kept[0].right - kept[0].left >= kept[0].bottom - kept[0].top);
         let band = text_band(KIND_SPLIT_BUTTON, 8, 40, 62, 108, 96);
-        assert!(band.1 >= 80);
+        assert_eq!(band.1, 74);
         assert_eq!(band.3, 108);
     }
 
@@ -956,8 +992,7 @@ mod tests {
         assert!((10..=12).contains(&(row * 96 / 96)));
         assert!(row >= 10);
         assert!(same_row(4, 28, 6, 28));
-        assert!(!label_fits("Формат хуулах", 36, 12));
-        assert!(label_fits("Хуулах", 72, 12));
+        assert!(!icon_only(KIND_BUTTON, 94, 24, "Calculation Options", 96));
         let heading = place(Role::Heading, 220, 20, 420, 72, 96, 0).unwrap();
         assert!(heading.font_px >= 18);
         assert!(heading.font_px <= 28);
@@ -993,6 +1028,69 @@ mod tests {
             let _ = sample_background(&buf, w, h, 0, 0, w as i32, h as i32);
         }
         assert!(start.elapsed().as_millis() < 250);
+    }
+
+    #[test]
+    fn excel_formula_ribbon_fits_at_common_scales() {
+        // Caption bounds at 150% display scale, including available white space.
+        let captions = [
+            ("File", 47, 22),
+            ("Home", 65, 22),
+            ("Insert", 82, 22),
+            ("Draw", 63, 22),
+            ("Page Layout", 122, 25),
+            ("Formulas", 86, 22),
+            ("Data", 56, 22),
+            ("Review", 76, 22),
+            ("View", 60, 22),
+            ("Help", 55, 22),
+            ("Share", 76, 22),
+            ("Insert Function", 83, 43),
+            ("AutoSum", 84, 20),
+            ("Recently Used", 78, 44),
+            ("Financial", 75, 21),
+            ("Logical", 67, 24),
+            ("Text", 48, 20),
+            ("Date & Time", 70, 43),
+            ("Lookup & Reference", 94, 45),
+            ("Math & Trig", 80, 45),
+            ("More Functions", 94, 44),
+            ("Name Manager", 86, 48),
+            ("Define Name", 148, 22),
+            ("Use in Formula", 124, 20),
+            ("Create from Selection", 154, 22),
+            ("Trace Precedents", 147, 21),
+            ("Trace Dependents", 158, 22),
+            ("Remove Arrows", 138, 22),
+            ("Show Formulas", 144, 22),
+            ("Error Checking", 118, 22),
+            ("Evaluate Formula", 133, 22),
+            ("Watch Window", 84, 43),
+            ("Calculation Options", 99, 48),
+            ("Function Library", 132, 22),
+            ("Defined Names", 123, 19),
+            ("Formula Auditing", 137, 22),
+            ("Calculation", 93, 18),
+        ];
+        let opt = crate::skin::fonts();
+        for dpi in [96, 120, 144, 192] {
+            let mut row = Vec::new();
+            for (english, w, _) in captions {
+                let key = crate::terms::resolve(english, 0).unwrap();
+                let mn = crate::terms::caption(&key).expect(english);
+                row.push((w * dpi / 144, mn));
+            }
+            let font = row_font_px(&row, dpi);
+            for ((english, _, height), (w, mn)) in captions.into_iter().zip(row) {
+                let h = height * dpi / 144;
+                let mut slot = place(Role::Caption, 0, 0, w, h, dpi, 0).unwrap();
+                slot.font_px = font;
+                let pic = seamless(w as usize, h as usize, mn, [255; 3], slot, &opt)
+                    .unwrap_or_else(|| panic!("{english} failed at {dpi} dpi"));
+                let ink = pic.data().as_chunks::<4>().0.iter().any(|p| p[0] < 180);
+                assert!(ink, "{english} was blank at {dpi} dpi");
+            }
+        }
     }
 
     #[test]
