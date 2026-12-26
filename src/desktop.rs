@@ -431,8 +431,11 @@ pub fn run(path: PathBuf) -> Result<()> {
             let changed = panels.input(&msg)? || tray;
             let active = GetForegroundWindow();
             if !active.is_invalid() && active != panels.main && active != panels.mini {
+                let second = msg.message == WM_TIMER && msg.wParam.0 == license_timer;
+                if active != panels.last_app || second {
+                    panels.store.refresh();
+                }
                 panels.last_app = active;
-                panels.store.reload();
             }
             if let Some(text) = panels.license.take_notice() {
                 notice(&text);

@@ -27,7 +27,7 @@ RAINY STUDIO · business@rainy.studio · 90220101
 - **Menus, popups, and professional panels:** Auto mode scans the active window together with related popup menus, flyouts, and floating tool panels, then hides those labels as soon as the menu or panel is dismissed. Dockable outliners, property grids, and custom-themed toolbars are labeled without covering the canvas.
 - **Consistent typography:** Keeps neighboring Ribbon tabs and toolbar controls at a uniform, readable font size and deduplicates split-button overlays.
 - **Offline-first translation:** Normalizes mnemonics (`&File`), trailing `...`/`:`, shortcuts, casing, and whitespace. Resolves in strict precedence: `glossary.txt` → built-in UI captions (including Microsoft Office & Windows UI) → SQLite lexicon → bounded `cache.txt` / optional local CTranslate2 AI pack.
-- **Multiple modes & quick peek:** Supports **Auto**, **Hover**, and **Region** modes plus optional Windows OCR. Hold `Ctrl+Alt+O` anytime to temporarily hide overlays and view the original UI.
+- **Multiple modes & quick peek:** Supports **Auto**, **Hover**, and **Region** modes plus optional Windows OCR and a bundled English OCR fallback on x64. Hold `Ctrl+Alt+O` anytime to temporarily hide overlays and view the original UI.
 - **3-day free trial and online license:** First launch starts a 3-day trial after a one-time internet check. Activate a `RAINY-XXXX-XXXX-XXXX` key from **Лиценз / Идэвхжүүлэх...**. An active license keeps working offline for 14 days after the last successful check. CLI lookup (`rainy-lens dist/lexicon.sqlite3 File`) stays available offline without a license.
 
 ## Configuration Files
@@ -66,7 +66,7 @@ Automated GitHub Releases (`.github/workflows/release.yml`) and optional Authent
 ## Architecture
 
 - Native Rust/Win32 host in `src/` with static-linked CRT (`x86_64` and `i686`).
-- Capture uses Windows UI Automation first and Windows OCR when enabled.
+- Capture uses Windows UI Automation first. With OCR enabled, Windows OCR runs on a background worker. The x64 installer includes Tesseract Fast for English when the Windows engine is unavailable or returns no words.
 - Translation is dictionary-first; the optional isolated Python + CTranslate2 worker (`install_ai.py`, `worker.py`) handles English sentences locally once the AI pack is installed.
 - Long-term design notes live in `docs/`.
 

@@ -49,3 +49,5 @@ def stage_ocr(runtime):
         "settings" in [w[4].lower() for line in reply for w in line] for reply in replies
     ):
         raise ValueError("Bundled OCR failed the two-frame English label check")
+    subprocess.run([sys.executable, BETA.parent / "scripts" / "bench_ocr.py", runtime],
+                   check=True, timeout=75)

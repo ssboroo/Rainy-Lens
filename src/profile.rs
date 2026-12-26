@@ -244,6 +244,35 @@ mod tests {
     use rusqlite::Connection;
 
     #[test]
+    fn software_captions_survive_the_windows_lookup_path() {
+        let pack = Path::new("dist/lexicon.sqlite3");
+        if !pack.is_file() {
+            return;
+        }
+        let db = Lens::open(pack).unwrap();
+        let store = Store::default();
+        let mut found = std::collections::HashSet::new();
+        for file in fs::read_dir("dictionaries/en-mn").unwrap().flatten() {
+            let name = file.file_name();
+            if !name.to_string_lossy().starts_with("software-captions-mn-") {
+                continue;
+            }
+            for line in fs::read_to_string(file.path()).unwrap().lines() {
+                let row: serde_json::Value = serde_json::from_str(line).unwrap();
+                let en = row["source"].as_str().unwrap();
+                let mn = row["target"].as_str().unwrap();
+                let raw = format!("&{en}…\tCtrl+S");
+                let key = terms::resolve(&raw, 0).unwrap();
+                assert!(found.insert(key.clone()), "{en}");
+                assert!(key.len() <= 68 && !terms::user_content(&raw), "{en}");
+                assert_eq!(store.ui_label(&db, &key).as_deref(), Some(mn), "{en}");
+                assert_eq!(store.optical(&db, en, 0).as_deref(), Some(mn), "{en}");
+            }
+        }
+        assert!(found.len() >= 566);
+    }
+
+    #[test]
     fn packed_labels_and_optical_recovery() {
         let path = Path::new("dist/lexicon.sqlite3");
         if !path.is_file() {
