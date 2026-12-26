@@ -59,6 +59,23 @@ class OfflineOcr(unittest.TestCase):
         self.assertCountEqual([w[4] for line in lines for w in line],
                               ["Recently", "Used", "Math", "Trig"])
 
+    def test_high_contrast_button_keeps_ink_coordinates(self):
+        w, h = 320, 64
+        image = bytearray([235]) * (w*h)
+        for y in range(10, 46):
+            image[y*w+200:y*w+302] = bytes([85])*102
+        for y in range(21, 36):
+            image[y*w+232:y*w+235] = bytes([245])*3
+        source = bytes(image)
+        result = ocr_worker.toolbar_contrast(source, w, h)
+        self.assertEqual(len(result), len(source))
+        self.assertEqual(result[28*w+230:28*w+236], bytes([255, 255, 0, 0, 0, 255]))
+        self.assertEqual(result[28*w:28*w+200], source[28*w:28*w+200])
+        self.assertEqual(result[46*w:], source[46*w:])
+        for theme in (30, 245):
+            blank = bytes([theme]) * (w*h)
+            self.assertIs(ocr_worker.toolbar_contrast(blank, w, h), blank)
+
     def test_never_process_invalid_or_short_buffers(self):
         for raw in (b"4097 1\n", b"0 10\n", b"4096 1024\n", b"10 10\nshort"):
             api = FakeEngine()

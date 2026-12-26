@@ -1,6 +1,7 @@
 """English fallback. Only bounded 8-bit raster buffers cross the private pipe."""
 import json
 from pathlib import Path
+import re
 import sys
 
 ROOT = Path(__file__).resolve().parent
@@ -48,8 +49,57 @@ def lines(tsv, width, height):
     return result
 
 
+# Dark buttons on a light toolbar are easy to miss in sparse text mode.
+# Keep coordinates unchanged and use only the existing OCR pass.
+DARK_RUN = re.compile(rb'[\x90-\xff]([\x00-\x7f]{40,280})(?=[\x90-\xff])')
+INVERSE = bytes(255 if value < 160 else 0 for value in range(256))
+
+
+def toolbar_contrast(image, width, height):
+    if width < 80 or height < 18:
+        return image
+    result = None
+    # Bound the search to a narrow band. Require light pixels on all four
+    # sides, dark edges, and contrasting ink inside a short rectangle.
+    for y in range(2, min(height-15, 180), 2):
+        for match in DARK_RUN.finditer(image, y*width, (y+1)*width):
+            start, stop = match.span(1)
+            left, right = start - y*width, stop - y*width
+            if image[start-2*width+5] < 144:
+                continue
+            top = y - int(image[start-width+5] < 144)
+            edge = (top+5)*width
+            # Rounded corners can make the first scanline slightly narrower.
+            lo, hi = max(0, left-4), min(width, right+4)
+            while left > lo and image[edge+left-1] < 144:
+                left -= 1
+            while right < hi and image[edge+right] < 144:
+                right += 1
+            bottom = y
+            while bottom < min(height, top+80):
+                base = bottom*width
+                if max(image[base+left+3], image[base+right-4]) >= 144:
+                    break
+                bottom += 1
+            if not 16 <= bottom-top < min(80, right-left) or bottom >= height:
+                continue
+            if image[bottom*width+(left+right)//2] < 144:
+                continue
+            last, mid = (bottom-2)*width, ((top+bottom)//2)*width
+            if (max(image[last+left+4:last+right-4]) > 150
+                    or max(image[mid+left:mid+right]) < 185):
+                continue
+            if result is None:
+                result = bytearray(image)
+            for offset in range(top*width, bottom*width, width):
+                lo, hi = offset+left, offset+right
+                result[lo:hi] = image[lo:hi].translate(INVERSE)
+    return image if result is None else bytes(result)
+
+
 def recognize(api, image, width, height):
     try:
+        image = toolbar_contrast(image, width, height)
         api.SetImageBytes(image, width, height, 1, width)
         return lines(api.GetTSVText(0), width, height)
     finally:
