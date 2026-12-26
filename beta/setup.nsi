@@ -1,3 +1,4 @@
+﻿# -*- coding: utf-8 -*-
 Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
@@ -5,6 +6,7 @@ Name "Rainy Lens 1.2.0"
 OutFile "..\dist\Rainy-Lens-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\RainyLens"
 RequestExecutionLevel user
+SetFont "Segoe UI" 9
 SetCompressor /SOLID lzma
 BrandingText "RAINY STUDIO   •   business@rainy.studio   •   90220101"
 VIProductVersion "1.2.0.0"
@@ -17,16 +19,16 @@ VIAddVersionKey "LegalCopyright" "Copyright 2026 Boroo Boldkhuu / ssboroo. Apach
 !define MUI_UNICON "..\dist\rainy.ico"
 !define MUI_WELCOMEFINISHPAGE_BITMAP "..\dist\welcome.bmp"
 !define MUI_UNWELCOMEFINISHPAGE_BITMAP "..\dist\welcome.bmp"
+!define MUI_WELCOMEPAGE_TITLE "RAINY LENS  /  1.2.0"
+!define MUI_WELCOMEPAGE_TEXT "Цэс, товчийг монголоор хараарай.$\r$\n$\r$\nАнх нээхэд 3 өдрийн үнэгүй туршилт эхэлнэ.$\r$\nӨмнөх хувилбар ажиллаж байвал Ctrl + Alt + Q дарж хаана уу.$\r$\n$\r$\nRAINY STUDIO$\r$\nbusiness@rainy.studio$\r$\n90220101"
+!insertmacro MUI_PAGE_WELCOME
 !define MUI_LICENSEPAGE_TEXT_TOP "Apache License 2.0"
 !insertmacro MUI_PAGE_LICENSE "..\LICENSE"
-!define MUI_WELCOMEPAGE_TITLE "RAINY LENS  /  1.2.0"
-!define MUI_WELCOMEPAGE_TEXT "Цэс, товчийг монголоор хараарай.$\r$\n$\r$\nЭхний нээлтэд 3 өдрийн үнэгүй туршилт эхэлнэ. Лиценз: RAINY-XXXX-XXXX-XXXX.$\r$\nӨмнөх хувилбарыг Ctrl + Alt + Q дарж хаана уу.$\r$\n$\r$\nRAINY STUDIO$\r$\nbusiness@rainy.studio$\r$\n90220101"
-!insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_RUN "$INSTDIR\rainy-lens.exe"
 !define MUI_FINISHPAGE_TITLE "RAINY LENS бэлэн боллоо"
-!define MUI_FINISHPAGE_TEXT "Auto горимд асаах товчийг дарж орчуулах цонх руугаа шилжинэ үү.$\r$\n$\r$\nRAINY STUDIO$\r$\nbusiness@rainy.studio$\r$\n90220101"
+!define MUI_FINISHPAGE_TEXT "Auto горимд асаах товчийг дараад орчуулах цонх руугаа шилжинэ үү.$\r$\n$\r$\nRAINY STUDIO$\r$\nbusiness@rainy.studio$\r$\n90220101"
 !define MUI_FINISHPAGE_RUN_TEXT "RAINY LENS нээх"
 !insertmacro MUI_PAGE_FINISH
 
@@ -66,7 +68,7 @@ Section "RAINY LENS болон офлайн толь" Core
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLens" "DisplayName" "Rainy Lens 1.2.0"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RainyLens" "UninstallString" '"$INSTDIR\Uninstall.exe"'
 SectionEnd
-Section "Desktop дээр дүрс үүсгэх" Shortcut
+Section "Ажлын дэлгэцэд товчлол үүсгэх" Shortcut
  CreateShortcut "$DESKTOP\Rainy Lens.lnk" "$INSTDIR\rainy-lens.exe" "" "$INSTDIR\rainy-lens.exe" 0 SW_SHOWNORMAL "" "" "$INSTDIR"
 SectionEnd
 Section /o "Англи–Монгол AI багц (x64, 175 MB)" AI
