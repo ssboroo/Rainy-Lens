@@ -1,4 +1,5 @@
 // Capture only a small foreground client region. Pixel data stays in memory.
+use crate::local_ocr::{Fallback, Lines};
 use crate::Result;
 use windows::{
     core::HSTRING,
@@ -9,59 +10,6 @@ use windows::{
     Win32::{Foundation::*, Graphics::Gdi::*, UI::WindowsAndMessaging::*},
 };
 
-pub unsafe fn read(pt: POINT, owner: HWND, lang_id: usize) -> Result<Option<String>> {
-    let lang = Language::CreateLanguage(&HSTRING::from(crate::terms::LANG[lang_id].2))?;
-    if !OcrEngine::IsLanguageSupported(&lang)? {
-        return Err(format!("{} OCR unavailable", crate::terms::LANG[lang_id].1).into());
-    }
-    let engine = OcrEngine::TryCreateFromLanguage(&lang)?;
-    let mut p = pt;
-    ScreenToClient(owner, &mut p).ok()?;
-    let mut r = RECT::default();
-    GetClientRect(owner, &mut r)?;
-    let x = (p.x - 500).max(0);
-    let y = (p.y - 68).max(0);
-    let width = (r.right - x).min(1000);
-    let height = (r.bottom - y).min(136);
-    if width < 10
-        || height < 10
-        || p.x < x
-        || p.y < y
-        || p.x >= x + width
-        || p.y >= y + height
-        || GetForegroundWindow() != owner
-    {
-        return Ok(None);
-    }
-    let Some(result) = recognize(owner, x, y, width, height, &engine)? else {
-        return Ok(None);
-    };
-    for line in result.Lines()? {
-        for word in line.Words()? {
-            let b = word.BoundingRect()?;
-            let dx = (p.x - x) as f32 - b.X;
-            let dy = (p.y - y) as f32 - b.Y;
-            if dx >= -5.0 && dx <= b.Width + 5.0 && dy >= -3.0 && dy <= b.Height + 3.0 {
-                return Ok(Some(line.Text()?.to_string()));
-            }
-        }
-    }
-    Ok(None)
-}
-
-unsafe fn recognize(
-    owner: HWND,
-    x: i32,
-    y: i32,
-    width: i32,
-    height: i32,
-    engine: &OcrEngine,
-) -> Result<Option<windows::Media::Ocr::OcrResult>> {
-    let Some(data) = pixels(owner, x, y, width, height)? else {
-        return Ok(None);
-    };
-    decode(data, width, height, engine)
-}
 struct DibBitmap {
     handle: HBITMAP,
     bits: *mut core::ffi::c_void,
@@ -230,124 +178,176 @@ pub unsafe fn capture_hwnd(hwnd: HWND, foreground: HWND) -> Result<Option<Captur
         }),
     )
 }
-fn decode(
-    mut bytes: Vec<u8>,
-    width: i32,
-    height: i32,
-    engine: &OcrEngine,
-) -> Result<Option<windows::Media::Ocr::OcrResult>> {
-    for a in bytes.iter_mut().skip(3).step_by(4) {
-        *a = 255;
-    }
-    let writer = DataWriter::new()?;
-    writer.WriteBytes(&bytes)?;
-    let image = SoftwareBitmap::CreateCopyFromBuffer(
-        &writer.DetachBuffer()?,
-        BitmapPixelFormat::Bgra8,
-        width,
-        height,
-    )?;
-    let result = engine.RecognizeAsync(&image)?.get()?;
+type Hit = (RECT, String, String);
 
-    Ok(Some(result))
+#[derive(Default)]
+pub struct Reader {
+    engine: Option<(usize, OcrEngine)>,
+    fallback: Fallback,
+    ribbon: Option<(u64, Vec<Hit>)>,
+    hover: Option<(u64, Lines)>,
 }
 
-pub type RibbonCache = Option<(u64, Vec<(RECT, String)>)>;
-pub unsafe fn ribbon(
-    cache: &mut RibbonCache,
-    owner: HWND,
-    lang_id: usize,
-    dpi: i32,
-) -> Result<Vec<(RECT, String)>> {
-    let mut r = RECT::default();
-    GetClientRect(owner, &mut r)?;
-    let mut origin = POINT::default();
-    ClientToScreen(owner, &mut origin).ok()?;
-    let mut out = vec![];
-    let width = r
-        .right
-        .min(OcrEngine::MaxImageDimension()? as i32)
-        .min(4096);
-    let height = r.bottom.min(222 * dpi / 96);
-    if width < 40 || height < 40 || GetForegroundWindow() != owner {
-        return Ok(out);
+impl Reader {
+    pub fn invalidate(&mut self) {
+        self.ribbon = None;
+        self.hover = None;
     }
-    let Some(data) = pixels(owner, 0, 0, width, height)? else {
-        return Ok(out);
-    };
-    let key = crate::layout::fingerprint((
-        owner.0 as usize,
-        lang_id,
-        dpi,
-        width,
-        height,
-        origin.x,
-        origin.y,
-        &data,
-    ));
-    if let Some((k, rows)) = cache {
-        if *k == key {
-            return Ok(rows.clone());
+
+    fn native(&mut self, data: &[u8], width: i32, height: i32, lang: usize) -> Result<Lines> {
+        if self.engine.as_ref().is_none_or(|(id, _)| *id != lang) {
+            let code = HSTRING::from(crate::terms::LANG[lang].2);
+            let language = Language::CreateLanguage(&code)?;
+            self.engine = Some((lang, OcrEngine::TryCreateFromLanguage(&language)?));
         }
+        let engine = &self.engine.as_ref().ok_or("Missing OCR engine")?.1;
+        let writer = DataWriter::new()?;
+        writer.WriteBytes(data)?;
+        let image = SoftwareBitmap::CreateCopyFromBuffer(
+            &writer.DetachBuffer()?,
+            BitmapPixelFormat::Bgra8,
+            width,
+            height,
+        )?;
+        let result = engine.RecognizeAsync(&image)?.get()?;
+        let mut lines = vec![];
+        for line in result.Lines()? {
+            let mut words = vec![];
+            for word in line.Words()? {
+                let b = word.BoundingRect()?;
+                words.push((
+                    b.X as i32,
+                    b.Y as i32,
+                    (b.X + b.Width) as i32,
+                    (b.Y + b.Height) as i32,
+                    word.Text()?.to_string(),
+                ));
+            }
+            if !words.is_empty() {
+                lines.push(words);
+            }
+        }
+        Ok(lines)
     }
-    let lang = Language::CreateLanguage(&HSTRING::from(crate::terms::LANG[lang_id].2))?;
-    let engine = OcrEngine::TryCreateFromLanguage(&lang)?;
-    let Some(result) = decode(data, width, height, &engine)? else {
-        return Ok(out);
-    };
-    for line in result.Lines()? {
-        let mut words = vec![];
-        for word in line.Words()? {
-            let b = word.BoundingRect()?;
-            let x = origin.x + b.X as i32;
-            let y = origin.y + b.Y as i32;
-            words.push((
-                RECT {
-                    left: x,
-                    top: y,
-                    right: x + b.Width as i32,
-                    bottom: y + b.Height as i32,
-                },
-                word.Text()?.to_string(),
-            ));
+
+    fn recognize(&mut self, mut data: Vec<u8>, w: i32, h: i32, lang: usize) -> Result<Lines> {
+        for alpha in data.iter_mut().skip(3).step_by(4) {
+            *alpha = 255;
         }
-        let mut i = 0;
-        while i < words.len() {
-            let mut rect = words[i].0;
-            let mut text = String::new();
-            let mut step = 1;
-            let mut best = None;
-            for (n, (b, t)) in words.iter().skip(i).take(4).enumerate() {
-                if n > 0 && b.left - rect.right > 11 * dpi / 96 {
-                    break;
-                }
-                if n > 0 {
-                    text.push(' ')
-                }
-                text.push_str(t);
-                rect.right = b.right;
-                rect.top = rect.top.min(b.top);
-                rect.bottom = rect.bottom.max(b.bottom);
-                if crate::terms::resolve(&text, lang_id)
-                    .is_some_and(|s| crate::terms::caption(&s).is_some() || s.len() <= 48)
-                    && !crate::terms::user_content(&text)
+        let result = self.native(&data, w, h, lang);
+        if lang == 0 && !matches!(&result, Ok(lines) if !lines.is_empty()) {
+            return self.fallback.read(&data, w, h).or(result);
+        }
+        result
+    }
+
+    pub unsafe fn read(&mut self, pt: POINT, owner: HWND, lang: usize) -> Result<Option<String>> {
+        let mut p = pt;
+        ScreenToClient(owner, &mut p).ok()?;
+        let mut r = RECT::default();
+        GetClientRect(owner, &mut r)?;
+        let x = (p.x - 500).max(0);
+        let y = (p.y - 68).max(0);
+        let width = (r.right - x).min(1000);
+        let height = (r.bottom - y).min(136);
+        if width < 10
+            || height < 10
+            || p.x < x
+            || p.y < y
+            || p.x >= x + width
+            || p.y >= y + height
+            || GetForegroundWindow() != owner
+        {
+            return Ok(None);
+        }
+        let Some(data) = pixels(owner, x, y, width, height)? else {
+            return Ok(None);
+        };
+        let key = crate::layout::fingerprint((owner.0 as usize, lang, width, height, &data));
+        if self.hover.as_ref().is_none_or(|(k, _)| *k != key) {
+            self.hover = Some((key, self.recognize(data, width, height, lang)?));
+        }
+        let (_, lines) = self.hover.as_ref().ok_or("Missing OCR capture")?;
+        for line in lines {
+            for (left, top, right, bottom, _) in line {
+                if (left - 5..=right + 5).contains(&(p.x - x))
+                    && (top - 3..=bottom + 3).contains(&(p.y - y))
                 {
-                    best = Some((rect, text.clone()));
-                    step = n + 1;
+                    let words: Vec<_> = line.iter().map(|w| w.4.as_str()).collect();
+                    let separator = if matches!(lang, 2 | 3) { "" } else { " " };
+                    return Ok(Some(words.join(separator)));
                 }
             }
-            if let Some(pair) = best {
-                let (mut r, v) = pair;
-                let pad = 4 * dpi / 96;
-                r.left -= pad;
-                r.right += pad;
-                r.top -= pad;
-                r.bottom += pad;
-                out.push((r, v));
-            }
-            i += step;
         }
+        Ok(None)
     }
-    *cache = Some((key, out.clone()));
-    Ok(out)
+
+    pub unsafe fn ribbon(
+        &mut self,
+        owner: HWND,
+        lang: usize,
+        dpi: i32,
+        mut translate: impl FnMut(&str) -> Option<String>,
+    ) -> Result<Vec<Hit>> {
+        let mut r = RECT::default();
+        GetClientRect(owner, &mut r)?;
+        let mut origin = POINT::default();
+        ClientToScreen(owner, &mut origin).ok()?;
+        let mut out = vec![];
+        let max = OcrEngine::MaxImageDimension().unwrap_or(4096) as i32;
+        let width = r.right.min(max).min(4096);
+        let height = r.bottom.min(222 * dpi / 96).min(512);
+        if width < 40 || height < 40 || GetForegroundWindow() != owner {
+            return Ok(out);
+        }
+        let Some(data) = pixels(owner, 0, 0, width, height)? else {
+            return Ok(out);
+        };
+        let key = crate::layout::fingerprint((
+            owner.0 as usize,
+            lang,
+            dpi,
+            width,
+            height,
+            origin.x,
+            origin.y,
+            &data,
+        ));
+        if let Some((k, rows)) = &self.ribbon {
+            if *k == key {
+                return Ok(rows.clone());
+            }
+        }
+        for words in self.recognize(data, width, height, lang)? {
+            let mut i = 0;
+            while i < words.len() {
+                let mut end = i + 1;
+                while end < words.len() && end - i < 6 {
+                    let gap = words[end].0 - words[end - 1].2;
+                    if gap > 11 * dpi / 96 {
+                        break;
+                    }
+                    end += 1;
+                }
+                let parts = words[i..end].iter().map(|w| w.4.as_str());
+                let Some((step, source, text)) = crate::recognition::longest(parts, &mut translate)
+                else {
+                    i += 1;
+                    continue;
+                };
+                let span = &words[i..i + step];
+                let pad = 2 * dpi / 96;
+                let rect = RECT {
+                    left: origin.x + span[0].0 - pad,
+                    right: origin.x + span[step - 1].2 + pad,
+                    top: origin.y + span.iter().map(|w| w.1).min().unwrap_or(0) - pad,
+                    bottom: origin.y + span.iter().map(|w| w.3).max().unwrap_or(0) + pad,
+                };
+                out.push((rect, source, text));
+                i += step;
+            }
+        }
+        self.ribbon = Some((key, out.clone()));
+        Ok(out)
+    }
 }

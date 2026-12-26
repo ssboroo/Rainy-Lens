@@ -276,6 +276,7 @@ pub fn run(path: PathBuf) -> Result<()> {
             }
             let _ = ready.send(());
             let mut ai = None;
+            let mut ocr = crate::ocr::Reader::default();
             while let Ok((id, pt, handle, force, settings)) = rx.recv() {
                 let owner = HWND(handle as *mut _);
                 let hit = (|| -> Option<String> {
@@ -292,6 +293,10 @@ pub fn run(path: PathBuf) -> Result<()> {
                     {
                         return None;
                     }
+                    let store = crate::profile::Store::load(&dir);
+                    if crate::profile::process_name(owner).is_some_and(|exe| store.excluded(&exe)) {
+                        return None;
+                    }
                     let ui = if force {
                         None
                     } else {
@@ -300,10 +305,11 @@ pub fn run(path: PathBuf) -> Result<()> {
                             .flatten()
                             .filter(|s| !s.trim().is_empty())
                     };
+                    let optical = ui.is_none();
                     let text = match ui {
                         Some(t) => t,
                         None if !settings.ocr => return None,
-                        None => match crate::ocr::read(pt, owner, settings.lang) {
+                        None => match ocr.read(pt, owner, settings.lang) {
                             Ok(t) => t?,
                             Err(_) => {
                                 return Some(format!(
@@ -313,15 +319,17 @@ pub fn run(path: PathBuf) -> Result<()> {
                             }
                         },
                     };
-                    if crate::profile::process_name(owner)
-                        .is_some_and(|exe| crate::profile::Store::load(&dir).excluded(&exe))
-                    {
+                    if crate::terms::user_content(&text) || crate::uia::numeric_value(&text) {
                         return None;
                     }
                     let key = crate::terms::resolve(&text, settings.lang)?;
-                    let store = crate::profile::Store::load(&dir);
                     if let Some(t) = store.translate(&db, &key) {
                         return Some(t);
+                    }
+                    if optical {
+                        if let Some(t) = store.optical(&db, &text, settings.lang) {
+                            return Some(t);
+                        }
                     }
                     if !text.chars().any(|c| c.is_ascii_alphabetic()) {
                         return None;

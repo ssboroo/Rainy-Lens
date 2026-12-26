@@ -335,7 +335,8 @@ pub fn caption(label: &str) -> Option<&'static str> {
         "inspect" => "Шалгах",
         "reload" => "Дахин ачаалах",
         "forward" => "Урагш",
-        "bookmark this tab" | "bookmark this page" => "Энэ хуудсыг хавчуургад нэмэх",
+        "bookmark this tab" => "Энэ табыг хавчуургад нэмэх",
+        "bookmark this page" => "Энэ хуудсыг хавчуургад нэмэх",
         "show bookmarks bar" => "Хавчуургын мөрийг харуулах",
         "import bookmarks" => "Хавчуурга импортлох",
         "export bookmarks" => "Хавчуурга экспортлох",
@@ -635,22 +636,15 @@ fn shortcut_token(token: &str) -> bool {
     {
         return true;
     }
-    let parts: Vec<&str> = t
-        .split('+')
-        .map(str::trim)
-        .filter(|p| !p.is_empty())
-        .collect();
-    if parts.len() < 2 {
+    let Some((modifiers, key)) = upper.rsplit_once('+') else {
         return false;
-    }
-    parts.iter().all(|part| {
-        let p = part.to_ascii_uppercase();
+    };
+    modifiers.split('+').all(|part| {
         matches!(
-            p.as_str(),
+            part,
             "CTRL" | "CONTROL" | "ALT" | "SHIFT" | "WIN" | "CMD" | "COMMAND" | "META" | "OPTION"
-        ) || p.len() == 1 && p.chars().all(|c| c.is_ascii_alphanumeric())
-            || shortcut_token(part)
-    })
+        )
+    }) && (key.len() == 1 || shortcut_token(key))
 }
 
 fn strip_menu_marks(value: &str) -> String {
@@ -665,57 +659,73 @@ fn strip_menu_marks(value: &str) -> String {
 fn strip_shortcut_suffix(value: &str) -> String {
     let mut parts: Vec<&str> = value.split_whitespace().collect();
     while parts.len() > 1 {
-        let phrase = parts.join(" ").to_ascii_lowercase();
-        if caption(&phrase).is_some() {
+        let last = parts[parts.len() - 1];
+        let mut consumed = 0;
+        // A bare Tab, Home, Space or End can be part of the actual command.
+        // Strip only an explicit chord, function key or parenthesized hint.
+        for n in (1..=9.min(parts.len() - 1)).rev() {
+            let tail = &parts[parts.len() - n..];
+            if !tail.windows(2).all(|w| w[0].ends_with('+') || w[1].starts_with('+')) {
+                continue;
+            }
+            let joined = tail.concat();
+            let hint = joined.strip_prefix('(').and_then(|s| s.strip_suffix(')'));
+            let key = hint.unwrap_or(&joined);
+            if (hint.is_some() || key.contains('+') || key.starts_with(['F', 'f']))
+                && shortcut_token(key)
+            {
+                consumed = n;
+                break;
+            }
+        }
+        if consumed == 0 {
+            if last.len() == 1 && parts.len() > 2 {
+                let chord = format!("{}+{}", parts[parts.len() - 2], last);
+                if shortcut_token(&chord) {
+                    parts.truncate(parts.len() - 2);
+                    continue;
+                }
+            }
             break;
         }
-        let last = parts[parts.len() - 1];
-        if shortcut_token(last) {
-            parts.pop();
-            continue;
-        }
-        if parts.len() > 2
-            && last.len() == 1
-            && shortcut_token(&format!("{}+{}", parts[parts.len() - 2], last))
-        {
-            parts.pop();
-            parts.pop();
-            continue;
-        }
-        break;
+        parts.truncate(parts.len() - consumed);
     }
     parts.join(" ")
 }
 
 pub fn normalize_label(label: &str) -> String {
     let raw = label.split('\t').next().unwrap_or(label).trim();
-    let mut out = String::new();
+    let mut out = String::with_capacity(raw.len());
     let mut chars = raw.chars().peekable();
     while let Some(ch) = chars.next() {
-        if ch == '&' {
-            if chars.peek() == Some(&'&') {
+        match ch {
+            '&' if chars.peek() == Some(&'&') => {
                 chars.next();
                 out.push('&');
             }
-            continue;
+            '&' if chars.peek().is_some_and(|c| c.is_alphanumeric()) => {}
+            '\u{00ad}' | '\u{200b}' | '\u{200e}' | '\u{200f}' | '\u{feff}' => {}
+            '’' | '‘' => out.push('\''),
+            '‐' | '‑' | '–' => out.push('-'),
+            '：' => out.push(':'),
+            _ => out.push(ch),
         }
-        out.push(ch);
     }
-    let mut cleaned = strip_shortcut_suffix(&strip_menu_marks(out.trim()));
-    loop {
-        let next = cleaned
-            .trim_end_matches([
-                '.', '…', ':', '⋯', '。', '．', '>', '›', '»', '▸', '►', '▶', ' ',
-            ])
-            .trim_end_matches("...")
-            .trim()
-            .to_owned();
-        if next == cleaned {
-            break;
+    let marks = strip_menu_marks(&out);
+    let cleaned = strip_shortcut_suffix(&marks);
+    let value = cleaned.trim_end_matches([
+        '.', '…', ':', '⋯', '。', '．', '>', '›', '»', '▸', '►', '▶', ' ',
+    ]);
+    // Windows localized accelerators such as "保存(&S)" now end in "(S)".
+    let mut text = value;
+    if raw.contains("(&") && value.ends_with(')') {
+        if let Some((base, suffix)) = value.rsplit_once('(') {
+            if suffix.len() == 2 && suffix.as_bytes()[0].is_ascii_alphanumeric() {
+                text = base.trim_end_matches(['.', '…', ' ', ':']);
+            }
         }
-        cleaned = next;
     }
-    cleaned.split_whitespace().collect::<Vec<_>>().join(" ")
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 pub fn user_content(label: &str) -> bool {
@@ -969,6 +979,28 @@ mod tests {
         assert!(composed("file and xxxunknown").is_none());
         assert!(user_content("private/report.pdf"));
         assert!(user_content("folder/data"));
+    }
+
+    #[test]
+    fn ui_marks_preserve_words() {
+        for (raw, expected) in [
+            ("&File...", "File"),
+            ("Save As… (Ctrl + Shift + S)", "Save As"),
+            ("Bluetooth & Devices", "Bluetooth & Devices"),
+            ("Bookmarks && Lists", "Bookmarks & Lists"),
+            ("Color Space", "Color Space"),
+            ("Bookmark This Tab Ctrl+D", "Bookmark This Tab"),
+            ("Go Home", "Go Home"),
+            ("New Window (&W)...", "New Window"),
+            ("保存(&S)", "保存"),
+            ("Don’t\u{200b} Save", "Don't Save"),
+            ("Re‑open", "Re-open"),
+            ("Refresh F5", "Refresh"),
+            ("A + B", "A + B"),
+        ] {
+            assert_eq!(normalize_label(raw), expected, "{raw}");
+            assert_eq!(normalize_label(expected), expected);
+        }
     }
 
     #[test]

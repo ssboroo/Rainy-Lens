@@ -1,4 +1,4 @@
-use crate::Lens;
+use crate::{terms, Lens};
 use std::{
     collections::{HashMap, HashSet},
     fs,
@@ -29,15 +29,20 @@ impl Store {
         store
     }
 
-    pub fn reload(&mut self) {
-        self.glossary = read_map(&self.dir.join("glossary.txt"));
+    pub fn reload(&mut self) -> bool {
+        let glossary = read_map(&self.dir.join("glossary.txt"));
+        let cache = read_map(&self.dir.join("cache.txt"));
+        let changed = self.glossary != glossary || self.cache != cache;
+        self.glossary = glossary;
         self.excluded = read_lines(&self.dir.join("exclude.txt"))
             .into_iter()
             .map(|s| s.to_ascii_lowercase())
             .collect();
-        self.cache = read_map(&self.dir.join("cache.txt"));
+        self.cache = cache;
+        changed
     }
 
+    #[cfg(test)]
     pub fn glossary_hit(&self, key: &str) -> Option<String> {
         self.glossary.get(&norm(key)).cloned()
     }
@@ -107,12 +112,31 @@ impl Store {
         }
     }
 
+    // Keys here have already passed resolve(). Do not trim a second shortcut.
+    pub fn ui_label(&self, db: &Lens, key: &str) -> Option<String> {
+        self.glossary
+            .get(key)
+            .cloned()
+            .or_else(|| terms::caption(key).map(str::to_owned))
+            .or_else(|| db.ui.get(key).map(str::to_owned))
+            .or_else(|| terms::composed(key))
+    }
+
+    pub fn optical(&self, db: &Lens, raw: &str, lang: usize) -> Option<String> {
+        if terms::user_content(raw) || crate::uia::numeric_value(raw) {
+            return None;
+        }
+        let key = terms::resolve(raw, lang)?;
+        self.ui_label(db, &key).or_else(|| {
+            let recovered = db.ui.recover(&key)?;
+            self.ui_label(db, recovered)
+        })
+    }
+
     pub fn translate(&self, db: &Lens, key: &str) -> Option<String> {
-        self.glossary_hit(key)
-            .or_else(|| crate::terms::caption(key).map(str::to_owned))
+        self.ui_label(db, key)
             .or_else(|| db.lookup(key, None).ok().flatten())
             .or_else(|| self.cached(key))
-            .or_else(|| crate::terms::composed(key))
     }
 }
 
@@ -202,6 +226,35 @@ mod tests {
     use rusqlite::Connection;
 
     #[test]
+    fn packed_labels_and_optical_recovery() {
+        let path = Path::new("dist/lexicon.sqlite3");
+        if !path.is_file() {
+            return;
+        }
+        let db = Lens::open(path).unwrap();
+        let mut store = Store::default();
+        for (raw, expected) in [
+            ("Bookmark This Tab", "Энэ табыг хавчуургад нэмэх"),
+            ("Color Space", "Өнгөний орон зай"),
+            ("ClipboardHistory", "Түр санах ойн түүх"),
+            ("Advanced Settlngs", "Нарийвчилсан тохиргоо"),
+            ("Bluetooth & Devices", "Bluetooth ба төхөөрөмж"),
+            ("No profiles were found in your settings.", "Таны тохиргоонд профайл олдсонгүй."),
+        ] {
+            assert_eq!(store.optical(&db, raw, 0).as_deref(), Some(expected), "{raw}");
+        }
+        for raw in ["private/file.docx", "example.net/p", "123", "Settlngs.json"] {
+            assert!(store.optical(&db, raw, 0).is_none(), "{raw}");
+        }
+        assert!(store.ui_label(&db, "advanced settlngs").is_none());
+        store.glossary.insert("advanced settings".into(), "Минийх".into());
+        assert_eq!(
+            store.optical(&db, "Advanced Settlngs", 0).as_deref(),
+            Some("Минийх")
+        );
+    }
+
+    #[test]
     fn glossary_overrides_and_exclusions_roundtrip() {
         let dir = std::env::temp_dir().join(format!("rainy-profile-{}", std::process::id()));
         let _ = fs::create_dir_all(&dir);
@@ -220,8 +273,11 @@ mod tests {
             loaded.cached("Please wait").as_deref(),
             Some("түр хүлээнэ үү")
         );
-        let db = Lens(Connection::open_in_memory().unwrap());
-        db.0.execute_batch(
+        let db = Lens {
+            db: Connection::open_in_memory().unwrap(),
+            ui: Default::default(),
+        };
+        db.db.execute_batch(
             "CREATE TABLE terms(phrase,domain,context,translation);
              INSERT INTO terms VALUES ('save as','general','','Өөр нэрээр хадгалах');",
         )
