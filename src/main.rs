@@ -18,6 +18,8 @@ mod profile;
 #[cfg(any(windows, test))]
 mod recognition;
 #[cfg(any(windows, test))]
+mod ribbon;
+#[cfg(any(windows, test))]
 mod settings;
 #[cfg(any(windows, test))]
 mod skin;

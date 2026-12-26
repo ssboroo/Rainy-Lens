@@ -1,5 +1,6 @@
 // Capture only a small foreground client region. Pixel data stays in memory.
-use crate::local_ocr::{Fallback, Lines};
+use crate::local_ocr::Fallback;
+use crate::ribbon::{captions, Lines};
 use crate::Result;
 use windows::{
     core::HSTRING,
@@ -287,7 +288,7 @@ impl Reader {
         owner: HWND,
         lang: usize,
         dpi: i32,
-        mut translate: impl FnMut(&str) -> Option<String>,
+        translate: impl FnMut(&str) -> Option<String>,
     ) -> Result<Vec<Hit>> {
         let mut r = RECT::default();
         GetClientRect(owner, &mut r)?;
@@ -318,34 +319,15 @@ impl Reader {
                 return Ok(rows.clone());
             }
         }
-        for words in self.recognize(data, width, height, lang)? {
-            let mut i = 0;
-            while i < words.len() {
-                let mut end = i + 1;
-                while end < words.len() && end - i < 6 {
-                    let gap = words[end].0 - words[end - 1].2;
-                    if gap > 11 * dpi / 96 {
-                        break;
-                    }
-                    end += 1;
-                }
-                let parts = words[i..end].iter().map(|w| w.4.as_str());
-                let Some((step, source, text)) = crate::recognition::longest(parts, &mut translate)
-                else {
-                    i += 1;
-                    continue;
-                };
-                let span = &words[i..i + step];
-                let pad = 2 * dpi / 96;
-                let rect = RECT {
-                    left: origin.x + span[0].0 - pad,
-                    right: origin.x + span[step - 1].2 + pad,
-                    top: origin.y + span.iter().map(|w| w.1).min().unwrap_or(0) - pad,
-                    bottom: origin.y + span.iter().map(|w| w.3).max().unwrap_or(0) + pad,
-                };
-                out.push((rect, source, text));
-                i += step;
-            }
+        let lines = self.recognize(data, width, height, lang)?;
+        for (r, source, text) in captions(&lines, dpi, translate) {
+            let rect = RECT {
+                left: origin.x + r.left.max(0),
+                top: origin.y + r.top.max(0),
+                right: origin.x + r.right.min(width),
+                bottom: origin.y + r.bottom.min(height),
+            };
+            out.push((rect, source, text));
         }
         self.ribbon = Some((key, out.clone()));
         Ok(out)

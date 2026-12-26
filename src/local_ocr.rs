@@ -1,5 +1,5 @@
 //! Lazy, isolated English fallback. No temp files or window on the desktop.
-use crate::Result;
+use crate::{ribbon::Lines, Result};
 use std::{
     io::{BufRead, BufReader, Write},
     os::windows::process::CommandExt,
@@ -7,9 +7,6 @@ use std::{
     sync::mpsc::{sync_channel, Receiver, SyncSender},
     time::{Duration, Instant},
 };
-
-pub type Word = (i32, i32, i32, i32, String);
-pub type Lines = Vec<Vec<Word>>;
 
 struct Worker {
     child: Child,

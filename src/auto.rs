@@ -1,7 +1,7 @@
 use crate::layout::{
-    crop, dedupe_hits, fallback_background, fingerprint, frames_equal, label_fits,
-    leading_icon_width, place, role_for, row_font_px, same_row, sample_background, seamless,
-    skip_overlay, solid_tile, text_band, OverlayHit, Role, Tiles,
+    crop, dedupe_hits, fallback_background, fingerprint, frames_equal, leading_icon_width, place,
+    role_for, row_font_px, same_row, sample_background, seamless, skip_overlay, solid_tile, text_band,
+    OverlayHit, Role, Tiles,
 };
 use crate::uia::{
     auto_mode_active, belongs_to_host_or_popup, clip_rect, inset_scrollbars, related_popup,
@@ -439,13 +439,17 @@ unsafe fn scan_window(
             continue;
         };
         let placed = from_urect(clipped);
-        let role = role_for(
-            kind.0,
-            placed.right - placed.left,
-            placed.bottom - placed.top,
-            placed.left - window.left,
-            window_width,
-        );
+        let role = if top != r.top {
+            Role::Caption
+        } else {
+            role_for(
+                kind.0,
+                placed.right - placed.left,
+                placed.bottom - placed.top,
+                placed.left - window.left,
+                window_width,
+            )
+        };
         out.push(Label {
             rect: placed,
             text: t,
@@ -526,9 +530,6 @@ impl Auto {
                     ocr.invalidate();
                 }
                 let h = HWND(id as *mut _);
-                let mut window = RECT::default();
-                let _ = GetWindowRect(h, &mut window);
-                let window_width = window.right - window.left;
                 let dpi = GetDpiForWindow(h).max(96) as i32;
                 let mut rows = if h == GetForegroundWindow() {
                     scan(api, &db, &store, &mut translations, h, state).unwrap_or_default()
@@ -545,31 +546,30 @@ impl Auto {
                     let translate = |s: &str| store.optical(&db, s, state.lang);
                     if let Ok(words) = ocr.ribbon(h, state.lang, dpi, translate) {
                         for (rect, key, text) in words {
-                            if rows.iter().any(|row| overlaps(row.rect, rect)) {
+                            // OCR boxes already describe text, including short words like
+                            // File. Treating them as buttons used to discard them as icons.
+                            let source = terms::normalize_label(&key).to_lowercase();
+                            let replaces = |row: &Label| {
+                                let same = row.source == source || row.text == text;
+                                office
+                                    && row.role != Role::Tab
+                                    && same
+                                    && crate::ribbon::same_control(
+                                        to_urect(row.rect),
+                                        to_urect(rect),
+                                        dpi,
+                                    )
+                            };
+                            if rows.iter().any(|r| overlaps(r.rect, rect) && !replaces(r)) {
                                 continue;
                             }
-                            if skip_overlay(
-                                50000,
-                                rect.right - rect.left,
-                                rect.bottom - rect.top,
-                                &key,
-                                dpi,
-                            ) {
-                                continue;
-                            }
-                            let role = role_for(
-                                50000,
-                                rect.right - rect.left,
-                                rect.bottom - rect.top,
-                                rect.left - window.left,
-                                window_width,
-                            );
+                            rows.retain(|r| !replaces(r));
                             rows.push(Label {
                                 rect,
                                 text,
-                                source: key,
-                                kind: 50000,
-                                role,
+                                source,
+                                kind: crate::layout::KIND_TEXT,
+                                role: Role::Caption,
                             });
                         }
                     }
@@ -600,10 +600,12 @@ impl Auto {
                         }
                         let r = label.rect;
                         let (width, height) = (r.right - r.left, r.bottom - r.top);
-                        if width < 10 || height < 9 || label.text.chars().count() > 48 {
+                        if width < 10 || height < 9 || label.text.len() > 512 {
                             continue;
                         }
-                        if skip_overlay(label.kind, width, height, &label.source, dpi) {
+                        if label.role != Role::Caption
+                            && skip_overlay(label.kind, width, height, &label.source, dpi)
+                        {
                             continue;
                         }
                         if prepared.iter().any(
@@ -705,9 +707,6 @@ impl Auto {
                     for (label, bg, placed, _) in prepared {
                         let pw = (placed.right - placed.left) as usize;
                         let ph = (placed.bottom - placed.top) as usize;
-                        if !label_fits(&label.text, pw as i32, placed.font_px) {
-                            continue;
-                        }
                         let key = fingerprint((
                             &label.text,
                             bg,
@@ -715,6 +714,8 @@ impl Auto {
                             ph,
                             dpi,
                             placed.font_px,
+                            placed.weight,
+                            placed.pad_left,
                             placed.align as u8,
                         ));
                         if let Some(pic) =
