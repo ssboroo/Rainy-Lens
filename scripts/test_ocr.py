@@ -42,6 +42,23 @@ class OfflineOcr(unittest.TestCase):
         self.assertEqual(replies, [[[[0, 0, 4, 6, "Save"], [5, 0, 7, 6, "As"]],
                                     [[1, 6, 5, 12, "Print"]]]]*2)
 
+    def test_wrapped_suffix_needs_a_reliable_aligned_first_line(self):
+        boxes = [
+            (199, 141, 37, 14, 19, "Used"),
+            (196, 117, 63, 18, 96, "Recently"),
+            (643, 117, 58, 14, 93, "Math"),
+            (648, 142, 26, 17, 21, "Trig"),
+            (700, 142, 37, 14, 31, "Used"),
+            (199, 220, 37, 14, 22, "Used"),
+            (199, 141, 37, 14, 45, "Options"),
+            (648, 142, 26, 17, 42, "noise"),
+        ]
+        tsv = "\n".join(f"5\t1\t{i}\t1\t1\t1\t" + "\t".join(map(str, box))
+                        for i, box in enumerate(boxes))
+        lines = ocr_worker.lines(tsv, 800, 240)
+        self.assertCountEqual([w[4] for line in lines for w in line],
+                              ["Recently", "Used", "Math", "Trig"])
+
     def test_never_process_invalid_or_short_buffers(self):
         for raw in (b"4097 1\n", b"0 10\n", b"4096 1024\n", b"10 10\nshort"):
             api = FakeEngine()

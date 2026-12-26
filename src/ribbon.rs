@@ -24,13 +24,13 @@ pub fn same_control(a: Rect, b: Rect, dpi: i32) -> bool {
     aligned && ((a.top < b.bottom && a.bottom > b.top) || nearby)
 }
 
-fn stacked(a: Rect, b: Rect, unit: i32) -> bool {
+fn stacked(a: Rect, b: Rect, dpi: i32) -> bool {
     let gap = b.top - a.bottom;
     let distance = (a.left + a.right - b.left - b.right).abs();
-    gap >= -2 * unit
-        && gap <= 9 * unit
+    gap >= -2 * dpi / 96
+        && gap <= 10 * dpi / 96
         && b.top > (a.top + a.bottom) / 2
-        && distance <= (a.width().min(b.width()) / 2).max(12 * unit)
+        && distance <= (a.width().min(b.width()) / 2).max(18 * dpi / 96)
 }
 
 // Share blank space with neighbors, without erasing nearby arrows or the next word.
@@ -73,7 +73,6 @@ pub fn captions(
     let mut boxes = Vec::new();
     let mut spans = Vec::new();
     let mut matches = Vec::new();
-    let unit = (dpi + 48) / 96;
     for line in lines {
         for (i, word) in line.iter().enumerate() {
             if boxes.len() >= 512 {
@@ -116,10 +115,10 @@ pub fn captions(
     spans.sort_by_key(|s| s.0.top);
     for (i, (a, first, upper)) in spans.iter().enumerate() {
         for (b, second, lower) in &spans[i + 1..] {
-            if b.top > a.bottom + 9 * unit {
+            if b.top > a.bottom + 10 * dpi / 96 {
                 break;
             }
-            if !stacked(*a, *b, unit) {
+            if !stacked(*a, *b, dpi) {
                 continue;
             }
             let phrase = format!("{upper} {lower}");
@@ -166,6 +165,26 @@ mod tests {
                 (19, 142, 84, 155, "Function".into()),
                 (199, 141, 236, 155, "Used".into()),
             ],
+            vec![
+                (476, 118, 530, 131, "Date".into()),
+                (521, 113, 531, 140, "&".into()),
+                (548, 117, 625, 135, "Lookup".into()),
+                (616, 113, 628, 140, "&".into()),
+                (643, 117, 701, 131, "Math".into()),
+                (690, 113, 704, 140, "&".into()),
+            ],
+            vec![
+                (474, 142, 512, 155, "Time".into()),
+                (518, 145, 526, 150, "v".into()),
+                (541, 141, 615, 155, "Reference".into()),
+            ],
+            vec![(648, 142, 674, 159, "Trig".into())],
+            vec![(737, 118, 777, 131, "More".into())],
+            vec![(712, 142, 785, 155, "Functions".into())],
+            vec![(846, 118, 891, 131, "Name".into())],
+            vec![(835, 142, 903, 159, "Manager".into())],
+            vec![(1590, 117, 1638, 131, "Watch".into())],
+            vec![(1582, 141, 1648, 155, "Window".into())],
             vec![(1679, 117, 1763, 131, "Calculation".into())],
             vec![(1681, 142, 1743, 159, "Options".into())],
             vec![(1702, 179, 1777, 191, "Calculation".into())],
@@ -175,12 +194,18 @@ mod tests {
             "Insert Function",
             "AutoSum",
             "Recently Used",
+            "Date & Time",
+            "Lookup & Reference",
+            "Math & Trig",
+            "More Functions",
+            "Name Manager",
+            "Watch Window",
             "Calculation Options",
             "Calculation",
         ] {
             assert!(result.iter().any(|hit| hit.1 == label), "{label}");
         }
-        assert_eq!(result.len(), 5);
+        assert_eq!(result.len(), 11);
         let col = result
             .iter()
             .find(|hit| hit.1 == "Insert Function")
