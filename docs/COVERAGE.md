@@ -39,4 +39,4 @@ Rainy Lens 1.2.0 expands captions and lexicon rows for common menus, panels, too
 
 Custom-drawn canvases, 3D viewports, timelines drawn as pixels, and games often expose little or no UI Automation text. Those surfaces stay on Hover, Region, or optional OCR.
 
-OCR requires the matching Windows language pack. Translation quality depends on draft lexicon entries and optional model output.
+Windows OCR uses the matching language pack. The x64 installer also includes an offline English Tesseract Fast fallback. The standalone core and x86 builds rely on Windows OCR. Translation quality depends on draft lexicon entries and optional model output.

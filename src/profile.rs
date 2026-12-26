@@ -1,4 +1,4 @@
-use crate::Lens;
+use crate::{terms, Lens};
 use std::{
     collections::{HashMap, HashSet},
     fs,
@@ -11,6 +11,7 @@ pub struct Store {
     glossary: HashMap<String, String>,
     excluded: HashSet<String>,
     cache: HashMap<String, String>,
+    stamps: [Option<(std::time::SystemTime, u64)>; 3],
 }
 
 const CACHE_LIMIT: usize = 2048;
@@ -29,15 +30,32 @@ impl Store {
         store
     }
 
-    pub fn reload(&mut self) {
-        self.glossary = read_map(&self.dir.join("glossary.txt"));
+    fn file_stamps(&self) -> [Option<(std::time::SystemTime, u64)>; 3] {
+        ["glossary.txt", "cache.txt", "exclude.txt"].map(|name| {
+            let metadata = self.dir.join(name).metadata().ok()?;
+            Some((metadata.modified().ok()?, metadata.len()))
+        })
+    }
+
+    pub fn refresh(&mut self) -> bool {
+        self.file_stamps() != self.stamps && self.reload()
+    }
+
+    pub fn reload(&mut self) -> bool {
+        self.stamps = self.file_stamps();
+        let glossary = read_map(&self.dir.join("glossary.txt"));
+        let cache = read_map(&self.dir.join("cache.txt"));
+        let changed = self.glossary != glossary || self.cache != cache;
+        self.glossary = glossary;
         self.excluded = read_lines(&self.dir.join("exclude.txt"))
             .into_iter()
             .map(|s| s.to_ascii_lowercase())
             .collect();
-        self.cache = read_map(&self.dir.join("cache.txt"));
+        self.cache = cache;
+        changed
     }
 
+    #[cfg(test)]
     pub fn glossary_hit(&self, key: &str) -> Option<String> {
         self.glossary.get(&norm(key)).cloned()
     }
@@ -107,9 +125,34 @@ impl Store {
         }
     }
 
+    // Keys here have already passed resolve(). Do not trim a second shortcut.
+    pub fn ui_label(&self, db: &Lens, key: &str) -> Option<String> {
+        self.glossary
+            .get(key)
+            .cloned()
+            .or_else(|| terms::caption(key).map(str::to_owned))
+            .or_else(|| db.ui.get(key).map(str::to_owned))
+            .or_else(|| terms::composed(key))
+    }
+
+    pub fn optical(&self, db: &Lens, raw: &str, lang: usize) -> Option<String> {
+        if terms::user_content(raw) || crate::uia::numeric_value(raw) {
+            return None;
+        }
+        let key = terms::resolve(raw, lang)?;
+        if let Some(hit) = self.ui_label(db, &key) {
+            return Some(hit);
+        }
+        // Small fonts can introduce a stray quote or comma at a glyph boundary.
+        let clean = key.trim_start_matches('\'').trim_end_matches(',');
+        if clean != key {
+            return self.ui_label(db, clean);
+        }
+        self.ui_label(db, db.ui.recover(&key)?)
+    }
+
     pub fn translate(&self, db: &Lens, key: &str) -> Option<String> {
-        self.glossary_hit(key)
-            .or_else(|| crate::terms::caption(key).map(str::to_owned))
+        self.ui_label(db, key)
             .or_else(|| db.lookup(key, None).ok().flatten())
             .or_else(|| self.cached(key))
     }
@@ -201,6 +244,75 @@ mod tests {
     use rusqlite::Connection;
 
     #[test]
+    fn software_captions_survive_the_windows_lookup_path() {
+        let pack = Path::new("dist/lexicon.sqlite3");
+        if !pack.is_file() {
+            return;
+        }
+        let db = Lens::open(pack).unwrap();
+        let store = Store::default();
+        let mut found = std::collections::HashSet::new();
+        for file in fs::read_dir("dictionaries/en-mn").unwrap().flatten() {
+            let name = file.file_name();
+            if !name.to_string_lossy().starts_with("software-captions-mn-") {
+                continue;
+            }
+            for line in fs::read_to_string(file.path()).unwrap().lines() {
+                let row: serde_json::Value = serde_json::from_str(line).unwrap();
+                let en = row["source"].as_str().unwrap();
+                let mn = row["target"].as_str().unwrap();
+                let raw = format!("&{en}…\tCtrl+S");
+                let key = terms::resolve(&raw, 0).unwrap();
+                assert!(found.insert(key.clone()), "{en}");
+                assert!(key.len() <= 68 && !terms::user_content(&raw), "{en}");
+                assert_eq!(store.ui_label(&db, &key).as_deref(), Some(mn), "{en}");
+                assert_eq!(store.optical(&db, en, 0).as_deref(), Some(mn), "{en}");
+            }
+        }
+        assert!(found.len() >= 566);
+    }
+
+    #[test]
+    fn packed_labels_and_optical_recovery() {
+        let path = Path::new("dist/lexicon.sqlite3");
+        if !path.is_file() {
+            return;
+        }
+        let db = Lens::open(path).unwrap();
+        let mut store = Store::default();
+        for (raw, expected) in [
+            ("Bookmark This Tab", "Энэ табыг хавчуургад нэмэх"),
+            ("Color Space", "Өнгөний орон зай"),
+            ("‘Advanced Settings", "Нарийвчилсан тохиргоо"),
+            ("Design,", "Загвар"),
+            ("ClipboardHistory", "Түр санах ойн түүх"),
+            ("Advanced Settlngs", "Нарийвчилсан тохиргоо"),
+            ("Bluetooth & Devices", "Bluetooth ба төхөөрөмж"),
+            (
+                "No profiles were found in your settings.",
+                "Таны тохиргоонд профайл олдсонгүй.",
+            ),
+        ] {
+            assert_eq!(
+                store.optical(&db, raw, 0).as_deref(),
+                Some(expected),
+                "{raw}"
+            );
+        }
+        for raw in ["private/file.docx", "example.net/p", "123", "Settlngs.json"] {
+            assert!(store.optical(&db, raw, 0).is_none(), "{raw}");
+        }
+        assert!(store.ui_label(&db, "advanced settlngs").is_none());
+        store
+            .glossary
+            .insert("advanced settings".into(), "Минийх".into());
+        assert_eq!(
+            store.optical(&db, "Advanced Settlngs", 0).as_deref(),
+            Some("Минийх")
+        );
+    }
+
+    #[test]
     fn glossary_overrides_and_exclusions_roundtrip() {
         let dir = std::env::temp_dir().join(format!("rainy-profile-{}", std::process::id()));
         let _ = fs::create_dir_all(&dir);
@@ -219,17 +331,25 @@ mod tests {
             loaded.cached("Please wait").as_deref(),
             Some("түр хүлээнэ үү")
         );
-        let db = Lens(Connection::open_in_memory().unwrap());
-        db.0.execute_batch(
-            "CREATE TABLE terms(phrase,domain,context,translation);
+        let db = Lens {
+            db: Connection::open_in_memory().unwrap(),
+            ui: Default::default(),
+        };
+        db.db
+            .execute_batch(
+                "CREATE TABLE terms(phrase,domain,context,translation);
              INSERT INTO terms VALUES ('save as','general','','Өөр нэрээр хадгалах');",
-        )
-        .unwrap();
+            )
+            .unwrap();
         assert_eq!(
             loaded.translate(&db, "save as").as_deref(),
             Some("Нэр өгч хадгалах")
         );
         let mut loaded = loaded;
+        assert!(!loaded.refresh());
+        fs::write(dir.join("glossary.txt"), "Save As=Хадгалах").unwrap();
+        assert!(loaded.refresh());
+        assert_eq!(loaded.glossary_hit("save as").as_deref(), Some("Хадгалах"));
         loaded.clear_cache();
         loaded.clear_exclusions();
         assert!(loaded.cached("please wait").is_none());

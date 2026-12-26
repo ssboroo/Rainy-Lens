@@ -10,7 +10,7 @@ Turn the power button on, choose Auto, and focus the target window. Press Ctrl+A
 The first launch needs a one-time internet connection to start the 3-day trial. The signed token lives in `%LOCALAPPDATA%\RainyLens\license.json`. Activate `RAINY-XXXX-XXXX-XXXX` in the license dialog. An active license can run offline for 14 days after the last successful check. CLI dictionary lookup does not need a license. Contact RAINY STUDIO at business@rainy.studio or 90220101.
 
 ## OCR errors
-Install the Windows OCR language pack for the selected source language. OCR stays in memory and is not written to disk.
+Enable OCR and select the correct source language. Install the matching Windows OCR language pack for native recognition. For English the x64 installer can also use Tesseract Fast when Windows OCR is unavailable or finds no words. A missing fallback can be restored by reinstalling the x64 package. The core ZIP and x86 build use Windows OCR alone. Screen images stay in memory.
 
 ## AI translation is unavailable
 AI is x64 only. Use Start → Rainy Lens → Install or check AI, then enable AI in settings. The worker recovers after a timeout; if it keeps failing, reinstall the pack. Installer failures are recorded in `ai-install.log` in the install directory.

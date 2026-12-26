@@ -8,11 +8,15 @@ mod layout;
 #[cfg(any(windows, test))]
 mod license;
 #[cfg(windows)]
+mod local_ocr;
+#[cfg(windows)]
 mod ocr;
 #[cfg(windows)]
 mod panel;
 #[cfg(any(windows, test))]
 mod profile;
+#[cfg(any(windows, test))]
+mod recognition;
 #[cfg(any(windows, test))]
 mod settings;
 #[cfg(any(windows, test))]
@@ -29,7 +33,11 @@ mod desktop;
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
-struct Lens(Connection);
+struct Lens {
+    db: Connection,
+    #[cfg(any(windows, test))]
+    ui: recognition::Index,
+}
 
 impl Lens {
     fn open(path: &Path) -> Result<Self> {
@@ -46,7 +54,11 @@ impl Lens {
             return Err("Damaged lexicon".into());
         }
         db.prepare("SELECT phrase,translation,context,domain,draft FROM terms LIMIT 0")?;
-        Ok(Self(db))
+        Ok(Self {
+            #[cfg(any(windows, test))]
+            ui: recognition::Index::load(&db)?,
+            db,
+        })
     }
 
     fn lookup(&self, input: &str, domain: Option<&str>) -> Result<Option<String>> {
@@ -63,7 +75,7 @@ impl Lens {
         }
         let mut phrase = crate::terms::normalize_label(label);
         phrase.make_ascii_lowercase();
-        let mut query = self.0.prepare_cached(
+        let mut query = self.db.prepare_cached(
             "SELECT min(translation) FROM terms WHERE phrase=?1 AND context=''
           AND (domain=?2 OR (?2 IS NULL AND domain NOT IN ('reference','emoji')))
           HAVING count(DISTINCT translation)=1",
@@ -127,7 +139,10 @@ mod tests {
         let c = Connection::open_in_memory()?;
         c.execute_batch("CREATE TABLE terms(phrase,domain,context,translation);
           INSERT INTO terms VALUES ('save as','general','','Хадгалах'),('apple','reference','','Алим'),('run','a','','Эхлэх'),('run','b','','Ажиллуулах'),('foo','a','bar','х');")?;
-        let lens = Lens(c);
+        let lens = Lens {
+            ui: recognition::Index::load(&c)?,
+            db: c,
+        };
         assert_eq!(
             lens.lookup("SAVE  AS\tCtrl+S", None)?.as_deref(),
             Some("Хадгалах   Ctrl+S")

@@ -84,7 +84,8 @@ def install(base):
     with tempfile.TemporaryDirectory(dir=base) as tmp:
         temp = Path(tmp)
         stage = temp / "runtime"
-        shutil.copytree(base / "runtime", stage)
+        shutil.copytree(base / "runtime", stage, ignore=shutil.ignore_patterns(
+            "ocr_worker.py", "tesserocr*", "tessdata", "OCR-NOTICE.txt"))
         for asset in assets[1:]:
             path = temp / "asset.zip"
             fetch(asset, path)

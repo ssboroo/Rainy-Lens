@@ -390,26 +390,24 @@ unsafe fn scan_window(
         if key.is_empty() || key.len() > 68 {
             continue;
         }
-        if [
+        let passive = [
             UIA_TextControlTypeId,
             UIA_CustomControlTypeId,
             UIA_DataItemControlTypeId,
         ]
-        .contains(&kind)
-            && terms::caption(&key).is_none()
-            && ctx.store.glossary_hit(&key).is_none()
-        {
-            continue;
-        }
-        if ctx.translations.len() >= 4096 {
-            ctx.translations.clear()
-        }
-        let Some(t) = ctx
-            .translations
-            .entry(key.clone())
-            .or_insert_with(|| ctx.store.translate(ctx.db, &key))
-            .clone()
-        else {
+        .contains(&kind);
+        let translation = if passive {
+            ctx.store.ui_label(ctx.db, &key)
+        } else {
+            if ctx.translations.len() >= 4096 {
+                ctx.translations.clear();
+            }
+            ctx.translations
+                .entry(key.clone())
+                .or_insert_with(|| ctx.store.translate(ctx.db, &key))
+                .clone()
+        };
+        let Some(t) = translation else {
             continue;
         };
         let (width, height) = (r.right - r.left, r.bottom - r.top);
@@ -511,7 +509,7 @@ impl Auto {
             let mut translations = HashMap::new();
             let mut tiles = Tiles::default();
             let opt = crate::skin::fonts();
-            let mut ribbon = None;
+            let mut ocr = crate::ocr::Reader::default();
             let mut store = crate::profile::Store::load(&dir);
             while let Ok((seq, id, state)) = requests.recv() {
                 if api.is_none() {
@@ -523,7 +521,10 @@ impl Auto {
                     }
                     continue;
                 };
-                store.reload();
+                if store.refresh() {
+                    translations.clear();
+                    ocr.invalidate();
+                }
                 let h = HWND(id as *mut _);
                 let mut window = RECT::default();
                 let _ = GetWindowRect(h, &mut window);
@@ -541,27 +542,12 @@ impl Auto {
                     "OpusApp" | "XLMAIN" | "PPTFrameClass"
                 );
                 if (office || rows.is_empty()) && state.ocr && h == GetForegroundWindow() {
-                    if let Ok(words) = crate::ocr::ribbon(&mut ribbon, h, state.lang, dpi) {
-                        for (rect, source) in words {
+                    let translate = |s: &str| store.optical(&db, s, state.lang);
+                    if let Ok(words) = ocr.ribbon(h, state.lang, dpi, translate) {
+                        for (rect, key, text) in words {
                             if rows.iter().any(|row| overlaps(row.rect, rect)) {
                                 continue;
                             }
-                            if terms::user_content(&source) {
-                                continue;
-                            }
-                            let Some(key) = terms::resolve(&source, state.lang) else {
-                                continue;
-                            };
-                            if translations.len() >= 4096 {
-                                translations.clear();
-                            }
-                            let Some(text) = translations
-                                .entry(key.clone())
-                                .or_insert_with(|| store.translate(&db, &key))
-                                .clone()
-                            else {
-                                continue;
-                            };
                             if skip_overlay(
                                 50000,
                                 rect.right - rect.left,
@@ -589,6 +575,12 @@ impl Auto {
                     }
                 }
                 let mut frame: Frame = vec![];
+                if rows.is_empty() || GetForegroundWindow() != h {
+                    if send.send((seq, frame)).is_err() {
+                        break;
+                    }
+                    continue;
+                }
                 let popups = collect_popups(h);
                 let popup_ids: Vec<isize> = popups.iter().map(|hwnd| hwnd.0 as isize).collect();
                 let mut surfaces = vec![];

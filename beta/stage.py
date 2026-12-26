@@ -10,6 +10,7 @@ import urllib.request
 
 from install_ai import USER_AGENT, fetch
 from safezip import safe_extract
+from stage_ocr import stage_ocr
 
 CRT_DLLS = (
     "msvcp140.dll",
@@ -110,6 +111,7 @@ def main():
             fetch(asset, archive)
         safe_extract(archive, stage / "runtime")
     bundle_crt(stage / "runtime")
+    stage_ocr(stage / "runtime")
     # Cargo writes OUT_DIR as build/rainy-lens-<hash>/out or build/rainy-lens/<hash>/out.
     assets = find_build_asset(sys.argv[1], "welcome.bmp")
     for name in ["rainy.ico", "welcome.bmp"]:

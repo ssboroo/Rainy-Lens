@@ -36,3 +36,33 @@ Run regression tests locally with
 without writing with `python scripts/merge_lexicon.py`. Reference API
 documentation: https://www.mediawiki.org/wiki/API:Allpages and
 https://www.wikidata.org/wiki/Wikidata:Licensing.
+
+## Offline desktop recognition
+
+The short-label index is built once per GUI connection from the installed pack. It
+accepts context-free entries in the UI domains listed in `src/recognition.rs`.
+The Auto text, custom and data-item paths consult this index and the local UI
+glossaries. They skip names, emoji, arbitrary AI cache entries, paths and numeric
+values. Conflicting normalized keys have no index hit. Explicit user glossary
+entries retain priority. The original SQLite schema is unchanged.
+
+The six `software-captions-mn-*.jsonl` files add 566 English captions with
+draft Mongolian translations. To exercise every new caption through the label and
+optical lookup paths, build the draft pack before running `cargo test --locked`.
+These are lookup tests using known text. They do not measure screen capture,
+rendering or linguistic accuracy.
+
+Ribbon OCR takes up to six neighboring words and selects the longest known
+caption within the gap limit. OCR alone can repair a missing space or one
+confusion between i and l in an otherwise unique 5–48 letter key. Numbers and
+paths are excluded. Profile changes invalidate cached results.
+
+The x64 installer stages the English model (4,113,088 bytes) and a pinned
+tesserocr build with the private Python runtime. Packaging checks two frames,
+then runs `python scripts/bench_ocr.py dist/stage/runtime` on 120 synthetic
+English captions. To repeat on a Windows installation, pass the installed
+runtime directory instead. The benchmark compares raw recognized words ignoring
+case. Its mean includes subprocess startup, raster transfer and shutdown.
+Samples are 20 fixed DejaVu Sans labels at 12, 15 and 19 points in light and
+inverted dark themes. It does not use the Windows OCR engine, glossary
+correction or overlay rendering. The image fixtures are excluded from the installer.

@@ -8,7 +8,7 @@ pub fn caption(label: &str) -> Option<&'static str> {
         "design" => "Загвар",
         "layout" => "Байрлал",
         "references" => "Эшлэл",
-        "mailings" => "Илгээмж",
+        "mailings" => "Захидал",
         "review" => "Хяналт",
         "view" => "Харах",
         "help" => "Тусламж",
@@ -17,7 +17,7 @@ pub fn caption(label: &str) -> Option<&'static str> {
         "search" => "Хайх",
         "themes" => "Загвар",
         "colors" => "Өнгө",
-        "fonts" => "Үсэг",
+        "fonts" => "Фонтууд",
         "paragraph spacing" => "Догол мөрийн зай",
         "effects" => "Эффект",
         "set as default" => "Үндсэн болгох",
@@ -74,8 +74,8 @@ pub fn caption(label: &str) -> Option<&'static str> {
         "links" => "Холбоос",
         "link" => "Холбоос",
         "bookmark" => "Хавчуурга",
-        "header" => "Толгой",
-        "footer" => "Хөл",
+        "header" => "Хуудасны толгой",
+        "footer" => "Хуудасны хөл",
         "page number" => "Хуудасны дугаар",
         "text box" => "Бичвэрийн талбар",
         "equation" => "Тэгшитгэл",
@@ -110,7 +110,7 @@ pub fn caption(label: &str) -> Option<&'static str> {
         "edit" => "Засах",
         "open" => "Нээх",
         "save" => "Хадгалах",
-        "save as" => "Нэр өгч хадгалах",
+        "save as" => "Өөр нэрээр хадгалах",
         "close" => "Хаах",
         "settings" => "Тохиргоо",
         "options" => "Тохиргоо",
@@ -168,7 +168,7 @@ pub fn caption(label: &str) -> Option<&'static str> {
         "save a copy" => "Хуулбар хадгалах",
         "save as adobe pdf" => "Adobe PDF болгон хадгалах",
         "this pc" => "Энэ компьютер",
-        "browse" => "Хайлт хийх",
+        "browse" => "Хайж сонгох",
         "add a place" => "Байршил нэмэх",
         "personal" => "Хувийн",
         "suggested" => "Санал болгосон",
@@ -210,7 +210,7 @@ pub fn caption(label: &str) -> Option<&'static str> {
         "landscape orientation" | "landscape" => "Хэвтээ",
         "normal margins" => "Энгийн захын зай",
         "custom margins" => "Өөрийн захын зай",
-        "pages per sheet" => "Хуудас бүрт хуудас",
+        "pages per sheet" => "Нэг цаасан дээрх хуудасны тоо",
         "page setup" => "Хуудасны тохиргоо",
         "system" => "Систем",
         "bluetooth" => "Bluetooth",
@@ -264,8 +264,8 @@ pub fn caption(label: &str) -> Option<&'static str> {
         "extract" => "Задлах",
         "extract all" => "Бүгдийг задлах",
         "details" => "Дэлгэрэнгүй",
-        "large icons" => "Том тэмдэг",
-        "small icons" => "Жижиг тэмдэг",
+        "large icons" => "Том дүрс",
+        "small icons" => "Жижиг дүрс",
         "list" => "Жагсаалт",
         "content" => "Агуулга",
         "sort by" => "Эрэмбэлэх",
@@ -335,7 +335,8 @@ pub fn caption(label: &str) -> Option<&'static str> {
         "inspect" => "Шалгах",
         "reload" => "Дахин ачаалах",
         "forward" => "Урагш",
-        "bookmark this tab" | "bookmark this page" => "Энэ хуудсыг хавчуургад нэмэх",
+        "bookmark this tab" => "Энэ табыг хавчуургад нэмэх",
+        "bookmark this page" => "Энэ хуудсыг хавчуургад нэмэх",
         "show bookmarks bar" => "Хавчуургын мөрийг харуулах",
         "import bookmarks" => "Хавчуурга импортлох",
         "export bookmarks" => "Хавчуурга экспортлох",
@@ -417,7 +418,7 @@ pub fn caption(label: &str) -> Option<&'static str> {
         "discard" => "Хаях",
         "flag" => "Тэмдэглэх",
         "rules" => "Дүрэм",
-        "calendar" => "Цаг тооны бичиг",
+        "calendar" => "Хуанли",
         "contacts" | "people" => "Харилцагчид",
         "tasks" => "Даалгавар",
         "notes" => "Тэмдэглэл",
@@ -434,9 +435,9 @@ pub fn caption(label: &str) -> Option<&'static str> {
         "photo album" => "Зургийн цомог",
         "smartart" => "SmartArt",
         "recommended charts" => "Санал болгосон график",
-        "pivot table" => "Нэгдсэн хүснэгт",
+        "pivot table" => "Нэгтгэсэн хүснэгт",
         "pivot chart" => "Нэгдсэн график",
-        "slicer" => "Зүсэгч",
+        "slicer" => "Шүүх самбар",
         "get data" => "Өгөгдөл авах",
         "from text/csv" => "Текст/CSV-ээс",
         "existing connections" => "Одоо байгаа холболт",
@@ -446,7 +447,7 @@ pub fn caption(label: &str) -> Option<&'static str> {
         "text to columns" => "Бичвэрийг баганад хуваах",
         "remove duplicates" => "Давхардлыг арилгах",
         "data validation" => "Өгөгдөл баталгаажуулах",
-        "what-if analysis" => "Хэрэв шинжилгээ",
+        "what-if analysis" => "Хувилбарын шинжилгээ",
         "goal seek" => "Зорилго хайх",
         "solver" => "Шийдэгч",
         "insert function" => "Функц оруулах",
@@ -549,9 +550,50 @@ pub fn caption(label: &str) -> Option<&'static str> {
         "unattended access" => "Хяналтгүй хандалт",
         "share link" => "Холбоос хуваалцах",
         "offline access" => "Офлайн хандалт",
-        _ => return None,
+        _ => return extra_caption(label),
     })
 }
+fn extra_caption(label: &str) -> Option<&'static str> {
+    use std::collections::HashMap;
+    use std::sync::OnceLock;
+    static UI: OnceLock<HashMap<&str, &str>> = OnceLock::new();
+    UI.get_or_init(|| {
+        include_str!("ui-mn.tsv")
+            .lines()
+            .filter_map(|line| line.split_once('\t'))
+            .collect()
+    })
+    .get(label)
+    .copied()
+}
+
+pub fn composed(label: &str) -> Option<String> {
+    for delimiter in [" / ", " | ", " - ", " & ", " and ", " + ", ": "] {
+        if let Some((left, right)) = label.split_once(delimiter) {
+            let a = caption(left)?;
+            let b = caption(right)?;
+            let join = match delimiter {
+                " and " | " & " => " ба ",
+                other => other,
+            };
+            return Some(format!("{a}{join}{b}"));
+        }
+    }
+    numbered(label)
+}
+
+fn numbered(label: &str) -> Option<String> {
+    let (base, suffix) = label.rsplit_once(' ')?;
+    let digits = suffix.trim_start_matches('(').trim_end_matches(')');
+    if digits.is_empty() || digits.len() > 8 || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    if suffix != digits && suffix != format!("({digits})") {
+        return None;
+    }
+    caption(base).map(|text| format!("{text} {suffix}"))
+}
+
 pub const LANG: [(&str, &str, &str); 5] = [
     ("EN", "English", "en-US"),
     ("RU", "Орос", "ru-RU"),
@@ -594,22 +636,15 @@ fn shortcut_token(token: &str) -> bool {
     {
         return true;
     }
-    let parts: Vec<&str> = t
-        .split('+')
-        .map(str::trim)
-        .filter(|p| !p.is_empty())
-        .collect();
-    if parts.len() < 2 {
+    let Some((modifiers, key)) = upper.rsplit_once('+') else {
         return false;
-    }
-    parts.iter().all(|part| {
-        let p = part.to_ascii_uppercase();
+    };
+    modifiers.split('+').all(|part| {
         matches!(
-            p.as_str(),
+            part,
             "CTRL" | "CONTROL" | "ALT" | "SHIFT" | "WIN" | "CMD" | "COMMAND" | "META" | "OPTION"
-        ) || p.len() == 1 && p.chars().all(|c| c.is_ascii_alphanumeric())
-            || shortcut_token(part)
-    })
+        )
+    }) && (key.len() == 1 || shortcut_token(key))
 }
 
 fn strip_menu_marks(value: &str) -> String {
@@ -625,52 +660,75 @@ fn strip_shortcut_suffix(value: &str) -> String {
     let mut parts: Vec<&str> = value.split_whitespace().collect();
     while parts.len() > 1 {
         let last = parts[parts.len() - 1];
-        if shortcut_token(last) {
-            parts.pop();
-            continue;
+        let mut consumed = 0;
+        // A bare Tab, Home, Space or End can be part of the actual command.
+        // Strip only an explicit chord, function key or parenthesized hint.
+        for n in (1..=9.min(parts.len() - 1)).rev() {
+            let tail = &parts[parts.len() - n..];
+            if !tail
+                .windows(2)
+                .all(|w| w[0].ends_with('+') || w[1].starts_with('+'))
+            {
+                continue;
+            }
+            let joined = tail.concat();
+            let hint = joined.strip_prefix('(').and_then(|s| s.strip_suffix(')'));
+            let key = hint.unwrap_or(&joined);
+            if (hint.is_some() || key.contains('+') || key.starts_with(['F', 'f']))
+                && shortcut_token(key)
+            {
+                consumed = n;
+                break;
+            }
         }
-        if parts.len() > 2
-            && last.len() == 1
-            && shortcut_token(&format!("{}+{}", parts[parts.len() - 2], last))
-        {
-            parts.pop();
-            parts.pop();
-            continue;
+        if consumed == 0 {
+            if last.len() == 1 && parts.len() > 2 {
+                let chord = format!("{}+{}", parts[parts.len() - 2], last);
+                if shortcut_token(&chord) {
+                    parts.truncate(parts.len() - 2);
+                    continue;
+                }
+            }
+            break;
         }
-        break;
+        parts.truncate(parts.len() - consumed);
     }
     parts.join(" ")
 }
 
 pub fn normalize_label(label: &str) -> String {
     let raw = label.split('\t').next().unwrap_or(label).trim();
-    let mut out = String::new();
+    let mut out = String::with_capacity(raw.len());
     let mut chars = raw.chars().peekable();
     while let Some(ch) = chars.next() {
-        if ch == '&' {
-            if chars.peek() == Some(&'&') {
+        match ch {
+            '&' if chars.peek() == Some(&'&') => {
                 chars.next();
                 out.push('&');
             }
-            continue;
+            '&' if chars.peek().is_some_and(|c| c.is_alphanumeric()) => {}
+            '\u{00ad}' | '\u{200b}' | '\u{200e}' | '\u{200f}' | '\u{feff}' => {}
+            '’' | '‘' => out.push('\''),
+            '‐' | '‑' | '–' => out.push('-'),
+            '：' => out.push(':'),
+            _ => out.push(ch),
         }
-        out.push(ch);
     }
-    let mut cleaned = strip_shortcut_suffix(&strip_menu_marks(out.trim()));
-    loop {
-        let next = cleaned
-            .trim_end_matches([
-                '.', '…', ':', '⋯', '。', '．', '>', '›', '»', '▸', '►', '▶', ' ',
-            ])
-            .trim_end_matches("...")
-            .trim()
-            .to_owned();
-        if next == cleaned {
-            break;
+    let marks = strip_menu_marks(&out);
+    let cleaned = strip_shortcut_suffix(&marks);
+    let value = cleaned.trim_end_matches([
+        '.', '…', ':', '⋯', '。', '．', '>', '›', '»', '▸', '►', '▶', ' ',
+    ]);
+    // Windows localized accelerators such as "保存(&S)" now end in "(S)".
+    let mut text = value;
+    if raw.contains("(&") && value.ends_with(')') {
+        if let Some((base, suffix)) = value.rsplit_once('(') {
+            if suffix.len() == 2 && suffix.as_bytes()[0].is_ascii_alphanumeric() {
+                text = base.trim_end_matches(['.', '…', ' ', ':']);
+            }
         }
-        cleaned = next;
     }
-    cleaned.split_whitespace().collect::<Vec<_>>().join(" ")
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 pub fn user_content(label: &str) -> bool {
@@ -697,6 +755,12 @@ pub fn user_content(label: &str) -> bool {
         || lower.starts_with("www.")
     {
         return true;
+    }
+    if s.contains('/') {
+        let key = normalize_label(&lower);
+        if caption(&key).is_some() || key.contains(" / ") && composed(&key).is_some() {
+            return false;
+        }
     }
     if s.contains('\\') || s.contains('/') && s.len() > 3 {
         return true;
@@ -900,6 +964,48 @@ extensions|расширения|扩展|拡張機能|확장";
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn extra_ui_coverage() {
+        let mut keys = std::collections::HashSet::new();
+        for row in include_str!("ui-mn.tsv").lines() {
+            let (key, mn) = row.split_once('\t').unwrap();
+            assert!(keys.insert(key));
+            assert_eq!(normalize_label(key), key);
+            assert_eq!(caption(key), Some(mn));
+            assert!(!mn.is_empty());
+        }
+        assert_eq!(numbered("layer 12").as_deref(), Some("Давхарга 12"));
+        assert!(numbered("layer 12.jpg").is_none());
+        assert!(!user_content("Play/Pause"));
+        assert_eq!(normalize_label("New Tab Ctrl+T"), "New Tab");
+        assert!(composed("file and edit").is_some());
+        assert!(composed("file and xxxunknown").is_none());
+        assert!(user_content("private/report.pdf"));
+        assert!(user_content("folder/data"));
+    }
+
+    #[test]
+    fn ui_marks_preserve_words() {
+        for (raw, expected) in [
+            ("&File...", "File"),
+            ("Save As… (Ctrl + Shift + S)", "Save As"),
+            ("Bluetooth & Devices", "Bluetooth & Devices"),
+            ("Bookmarks && Lists", "Bookmarks & Lists"),
+            ("Color Space", "Color Space"),
+            ("Bookmark This Tab Ctrl+D", "Bookmark This Tab"),
+            ("Go Home", "Go Home"),
+            ("New Window (&W)...", "New Window"),
+            ("保存(&S)", "保存"),
+            ("Don’t\u{200b} Save", "Don't Save"),
+            ("Re‑open", "Re-open"),
+            ("Refresh F5", "Refresh"),
+            ("A + B", "A + B"),
+        ] {
+            assert_eq!(normalize_label(raw), expected, "{raw}");
+            assert_eq!(normalize_label(expected), expected);
+        }
+    }
+
     #[test]
     fn languages() {
         for (i, s) in ["Home", "Главная", "开始", "ホーム", "홈"]
