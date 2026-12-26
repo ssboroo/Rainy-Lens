@@ -1,10 +1,10 @@
 # RAINY LENS
 
-**See every Windows application in Mongolian — seamlessly, offline, and without lag.**
+**Mongolian overlays for supported Windows interface elements.**
 
-Rainy Lens is a native Windows offline UI translator. It places click-through Mongolian labels directly over menus, ribbons, buttons, tabs, and dialogs so apps feel naturally localized without modifying or injecting into the target program. English is the primary source language, with script detection and common-menu glossary support for Russian, Chinese, Japanese, and Korean.
+Rainy Lens translates supported labels locally. The trial and license checks require connectivity. Accessible controls and dictionary coverage vary by application. It places click-through Mongolian labels directly over menus, ribbons, buttons, tabs, and dialogs so apps feel naturally localized without modifying or injecting into the target program. English is the primary source language, with script detection and common-menu glossary support for Russian, Chinese, Japanese, and Korean.
 
-**Windows 1.2.0 production** · [Download v1.2.0 Installer](https://github.com/ssboroo/Rainy-Lens/releases/latest) · [Монгол заавар / Install Guide](PREVIEW.md) · [Changelog](CHANGELOG.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Coverage](docs/COVERAGE.md) · [Release & Signing](docs/RELEASE.md)
+**Windows 1.2.0** · [Latest release](https://github.com/ssboroo/Rainy-Lens/releases/latest) · [Монгол заавар / Install Guide](PREVIEW.md) · [Changelog](CHANGELOG.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Coverage](docs/COVERAGE.md) · [Release & Signing](docs/RELEASE.md)
 
 RAINY STUDIO · business@rainy.studio · 90220101
 
