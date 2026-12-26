@@ -1,7 +1,7 @@
 use crate::layout::{
     crop, dedupe_hits, fallback_background, fingerprint, frames_equal, leading_icon_width, place,
-    role_for, row_font_px, same_row, sample_background, seamless, skip_overlay, solid_tile, text_band,
-    OverlayHit, Role, Tiles,
+    role_for, row_font_px, same_row, sample_background, seamless, skip_overlay, solid_tile,
+    text_band, OverlayHit, Role, Tiles,
 };
 use crate::uia::{
     auto_mode_active, belongs_to_host_or_popup, clip_rect, inset_scrollbars, related_popup,

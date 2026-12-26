@@ -57,7 +57,12 @@ fn padded(r: Rect, boxes: &[Rect], dpi: i32) -> Rect {
             }
         }
     }
-    Rect::new(r.left - left, r.top - top, r.right + right, r.bottom + bottom)
+    Rect::new(
+        r.left - left,
+        r.top - top,
+        r.right + right,
+        r.bottom + bottom,
+    )
 }
 
 pub fn captions(
@@ -176,7 +181,10 @@ mod tests {
             assert!(result.iter().any(|hit| hit.1 == label), "{label}");
         }
         assert_eq!(result.len(), 5);
-        let col = result.iter().find(|hit| hit.1 == "Insert Function").unwrap();
+        let col = result
+            .iter()
+            .find(|hit| hit.1 == "Insert Function")
+            .unwrap();
         assert!(col.0.top > 105 && col.0.bottom >= 155);
     }
 
