@@ -549,9 +549,50 @@ pub fn caption(label: &str) -> Option<&'static str> {
         "unattended access" => "Хяналтгүй хандалт",
         "share link" => "Холбоос хуваалцах",
         "offline access" => "Офлайн хандалт",
-        _ => return None,
+        _ => return extra_caption(label),
     })
 }
+fn extra_caption(label: &str) -> Option<&'static str> {
+    use std::collections::HashMap;
+    use std::sync::OnceLock;
+    static UI: OnceLock<HashMap<&str, &str>> = OnceLock::new();
+    UI.get_or_init(|| {
+        include_str!("ui-mn.tsv")
+            .lines()
+            .filter_map(|line| line.split_once('\t'))
+            .collect()
+    })
+    .get(label)
+    .copied()
+}
+
+pub fn composed(label: &str) -> Option<String> {
+    for delimiter in [" / ", " | ", " - ", " & ", " and ", " + ", ": "] {
+        if let Some((left, right)) = label.split_once(delimiter) {
+            let a = caption(left)?;
+            let b = caption(right)?;
+            let join = match delimiter {
+                " and " | " & " => " ба ",
+                other => other,
+            };
+            return Some(format!("{a}{join}{b}"));
+        }
+    }
+    numbered(label)
+}
+
+fn numbered(label: &str) -> Option<String> {
+    let (base, suffix) = label.rsplit_once(' ')?;
+    let digits = suffix.trim_start_matches('(').trim_end_matches(')');
+    if digits.is_empty() || digits.len() > 8 || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    if suffix != digits && suffix != format!("({digits})") {
+        return None;
+    }
+    caption(base).map(|text| format!("{text} {suffix}"))
+}
+
 pub const LANG: [(&str, &str, &str); 5] = [
     ("EN", "English", "en-US"),
     ("RU", "Орос", "ru-RU"),
@@ -624,6 +665,10 @@ fn strip_menu_marks(value: &str) -> String {
 fn strip_shortcut_suffix(value: &str) -> String {
     let mut parts: Vec<&str> = value.split_whitespace().collect();
     while parts.len() > 1 {
+        let phrase = parts.join(" ").to_ascii_lowercase();
+        if caption(&phrase).is_some() {
+            break;
+        }
         let last = parts[parts.len() - 1];
         if shortcut_token(last) {
             parts.pop();
@@ -697,6 +742,12 @@ pub fn user_content(label: &str) -> bool {
         || lower.starts_with("www.")
     {
         return true;
+    }
+    if s.contains('/') {
+        let key = normalize_label(&lower);
+        if caption(&key).is_some() || key.contains(" / ") && composed(&key).is_some() {
+            return false;
+        }
     }
     if s.contains('\\') || s.contains('/') && s.len() > 3 {
         return true;
@@ -900,6 +951,26 @@ extensions|расширения|扩展|拡張機能|확장";
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn extra_ui_coverage() {
+        let mut keys = std::collections::HashSet::new();
+        for row in include_str!("ui-mn.tsv").lines() {
+            let (key, mn) = row.split_once('\t').unwrap();
+            assert!(keys.insert(key));
+            assert_eq!(normalize_label(key), key);
+            assert_eq!(caption(key), Some(mn));
+            assert!(!mn.is_empty());
+        }
+        assert_eq!(numbered("layer 12").as_deref(), Some("Давхарга 12"));
+        assert!(numbered("layer 12.jpg").is_none());
+        assert!(!user_content("Play/Pause"));
+        assert_eq!(normalize_label("New Tab Ctrl+T"), "New Tab");
+        assert!(composed("file and edit").is_some());
+        assert!(composed("file and xxxunknown").is_none());
+        assert!(user_content("private/report.pdf"));
+        assert!(user_content("folder/data"));
+    }
+
     #[test]
     fn languages() {
         for (i, s) in ["Home", "Главная", "开始", "ホーム", "홈"]

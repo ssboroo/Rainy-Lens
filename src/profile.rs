@@ -112,6 +112,7 @@ impl Store {
             .or_else(|| crate::terms::caption(key).map(str::to_owned))
             .or_else(|| db.lookup(key, None).ok().flatten())
             .or_else(|| self.cached(key))
+            .or_else(|| crate::terms::composed(key))
     }
 }
 

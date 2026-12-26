@@ -397,6 +397,8 @@ unsafe fn scan_window(
         ]
         .contains(&kind)
             && terms::caption(&key).is_none()
+            && terms::composed(&key).is_none()
+            && ctx.store.cached(&key).is_none()
             && ctx.store.glossary_hit(&key).is_none()
         {
             continue;
