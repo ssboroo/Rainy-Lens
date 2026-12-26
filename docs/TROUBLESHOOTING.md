@@ -4,7 +4,7 @@
 Confirm `lexicon.sqlite3` sits next to `rainy-lens.exe`. Rebuild it with `python scripts/build_pack.py --drafts`. If Windows reports a damaged pack, replace the file from a fresh install. Startup failures are written to `rainy-lens.log` beside the executable and shown in a RAINY LENS dialog. If the window is already open, launching again restores that instance.
 
 ## No overlay appears
-Turn the power button on, choose Auto, and focus the target window. Press Ctrl+Alt+J to rescan. Enable OCR if the app does not expose UI Automation names. Check `exclude.txt` if the process was excluded. If the trial expired or the license is unverified, open **Лиценз / Идэвхжүүлэх...** from the tray or gear menu.
+Turn the power button on, choose Auto, and focus the target window. Press Ctrl+Alt+J to rescan. Enable OCR if the app does not expose UI Automation names. Check `exclude.txt` if the process was excluded. If the trial expired or the license is unverified, open **Лиценз / Идэвхжүүлэх...** from the tray or gear menu. Auto stays paused while the session is locked or the license is not allowed.
 
 ## Trial or license
 The first launch needs a one-time internet connection to start the 3-day trial. The signed token lives in `%LOCALAPPDATA%\RainyLens\license.json`. Activate `RAINY-XXXX-XXXX-XXXX` in the license dialog. An active license can run offline for 14 days after the last successful check. CLI dictionary lookup does not need a license. Contact RAINY STUDIO at business@rainy.studio or 90220101.

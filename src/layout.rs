@@ -405,6 +405,24 @@ pub fn frames_equal(previous: &[u64], next: &[u64]) -> bool {
     previous == next
 }
 
+/// Neutral fill used when Auto cannot sample the host window.
+pub fn fallback_background() -> [u8; 3] {
+    [243, 243, 243]
+}
+
+pub fn solid_tile(width: i32, height: i32, bg: [u8; 3]) -> Vec<u8> {
+    let w = width.max(0) as usize;
+    let h = height.max(0) as usize;
+    let mut out = vec![0u8; w.saturating_mul(h).saturating_mul(4)];
+    for px in out.as_chunks_mut::<4>().0 {
+        px[0] = bg[2];
+        px[1] = bg[1];
+        px[2] = bg[0];
+        px[3] = 255;
+    }
+    out
+}
+
 fn dpi_px(value: i32, dpi: i32) -> i32 {
     (value * dpi.max(96) / 96).max(1)
 }
@@ -964,6 +982,12 @@ mod tests {
         assert_eq!(cropped.len(), 16 * 16 * 4);
         assert!(frames_equal(&[1, 2, 3], &[1, 2, 3]));
         assert!(!frames_equal(&[1, 2, 3], &[1, 2, 4]));
+        let fallback = fallback_background();
+        let tile = solid_tile(80, 22, fallback);
+        assert_eq!(tile.len(), 80 * 22 * 4);
+        let placed = place(Role::Button, 0, 0, 80, 22, 96, 0).unwrap();
+        let opt = crate::skin::fonts();
+        assert!(seamless(80, 22, "Файл", fallback, placed, &opt).is_some());
         let start = std::time::Instant::now();
         for _ in 0..400 {
             let _ = sample_background(&buf, w, h, 0, 0, w as i32, h as i32);

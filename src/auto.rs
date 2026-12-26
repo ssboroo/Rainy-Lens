@@ -1,12 +1,12 @@
 use crate::layout::{
-    crop, dedupe_hits, fingerprint, frames_equal, label_fits, leading_icon_width, place, role_for,
-    row_font_px, same_row, sample_background, seamless, skip_overlay, text_band, OverlayHit, Role,
-    Tiles,
+    crop, dedupe_hits, fallback_background, fingerprint, frames_equal, label_fits,
+    leading_icon_width, place, role_for, row_font_px, same_row, sample_background, seamless,
+    skip_overlay, solid_tile, text_band, OverlayHit, Role, Tiles,
 };
 use crate::uia::{
-    belongs_to_host_or_popup, clip_rect, inset_scrollbars, related_popup, scan_budget_exhausted,
-    skip_automation_id, skip_class, skip_geometry, transient_com, Rect as URect, LABEL_BUDGET,
-    POPUP_LIMIT,
+    auto_mode_active, belongs_to_host_or_popup, clip_rect, inset_scrollbars, related_popup,
+    scan_budget_exhausted, scan_limits_reached, scan_total_exhausted, skip_automation_id,
+    skip_class, skip_geometry, transient_com, Rect as URect, LABEL_BUDGET, POPUP_LIMIT,
 };
 use crate::{skin::State, terms, Lens, Result};
 use resvg::tiny_skia as sk;
@@ -263,7 +263,9 @@ unsafe fn scan(
     };
     scan_window(&mut ctx, h, false, &mut nodes, &mut out)?;
     for popup in collect_popups(h) {
-        if scan_budget_exhausted(nodes, out.len(), started.elapsed().as_millis() as u64) {
+        if scan_limits_reached(nodes, out.len())
+            || scan_total_exhausted(started.elapsed().as_millis() as u64)
+        {
             break;
         }
         if GetForegroundWindow() != h {
@@ -337,8 +339,16 @@ unsafe fn scan_window(
         inset_scrollbars(to_urect(visible), dpi)
     };
     let length = items.Length().unwrap_or(0);
+    // Start the processing clock after FindAll. Counting the FindAll wait made
+    // Auto drop every control on ordinary desktop windows.
+    let process_started = Instant::now();
     for i in 0..length {
-        if scan_budget_exhausted(*nodes, out.len(), ctx.started.elapsed().as_millis() as u64) {
+        if scan_budget_exhausted(
+            *nodes,
+            out.len(),
+            process_started.elapsed().as_millis() as u64,
+        ) || scan_total_exhausted(ctx.started.elapsed().as_millis() as u64)
+        {
             break;
         }
         *nodes += 1;
@@ -479,166 +489,166 @@ impl Auto {
         let (tx, requests) = sync_channel::<(u64, isize, State)>(1);
         let (send, rx) = sync_channel(3);
         std::thread::spawn(move || {
-            if RoInitialize(RO_INIT_MULTITHREADED).is_err() {
-                return;
+            let _ = RoInitialize(RO_INIT_MULTITHREADED);
+            let connect = || {
+                windows::Win32::System::Com::CoCreateInstance::<_, IUIAutomation>(
+                    &CUIAutomation,
+                    None,
+                    windows::Win32::System::Com::CLSCTX_INPROC_SERVER,
+                )
+                .ok()
+                .inspect(|api| {
+                    if let Ok(timeouts) = api.cast::<IUIAutomation2>() {
+                        let _ = timeouts.SetTransactionTimeout(1800);
+                        let _ = timeouts.SetConnectionTimeout(1800);
+                    }
+                })
+            };
+            let mut api = connect();
+            if api.is_none() {
+                crate::settings::log(&dir, "Auto UI Automation did not start");
             }
-            if let Ok(api) = windows::Win32::System::Com::CoCreateInstance::<_, IUIAutomation>(
-                &CUIAutomation,
-                None,
-                windows::Win32::System::Com::CLSCTX_INPROC_SERVER,
-            ) {
-                if let Ok(timeouts) = api.cast::<IUIAutomation2>() {
-                    let _ = timeouts.SetTransactionTimeout(1800);
-                    let _ = timeouts.SetConnectionTimeout(1800);
+            let mut translations = HashMap::new();
+            let mut tiles = Tiles::default();
+            let opt = crate::skin::fonts();
+            let mut ribbon = None;
+            let mut store = crate::profile::Store::load(&dir);
+            while let Ok((seq, id, state)) = requests.recv() {
+                if api.is_none() {
+                    api = connect();
                 }
-                let mut translations = HashMap::new();
-                let mut tiles = Tiles::default();
-                let opt = crate::skin::fonts();
-                let mut ribbon = None;
-                let mut store = crate::profile::Store::load(&dir);
-                while let Ok((seq, id, state)) = requests.recv() {
-                    store.reload();
-                    let h = HWND(id as *mut _);
-                    let mut window = RECT::default();
-                    let _ = GetWindowRect(h, &mut window);
-                    let window_width = window.right - window.left;
-                    let dpi = GetDpiForWindow(h).max(96) as i32;
-                    let mut rows = if h == GetForegroundWindow() {
-                        scan(&api, &db, &store, &mut translations, h, state).unwrap_or_default()
-                    } else {
-                        vec![]
-                    };
-                    let mut name = [0u16; 64];
-                    let n = GetClassNameW(h, &mut name) as usize;
-                    let office = matches!(
-                        String::from_utf16_lossy(&name[..n]).as_str(),
-                        "OpusApp" | "XLMAIN" | "PPTFrameClass"
-                    );
-                    if (office || rows.is_empty()) && state.ocr && h == GetForegroundWindow() {
-                        if let Ok(words) = crate::ocr::ribbon(&mut ribbon, h, state.lang, dpi) {
-                            for (rect, source) in words {
-                                if rows.iter().any(|row| overlaps(row.rect, rect)) {
-                                    continue;
-                                }
-                                if terms::user_content(&source) {
-                                    continue;
-                                }
-                                let Some(key) = terms::resolve(&source, state.lang) else {
-                                    continue;
-                                };
-                                if translations.len() >= 4096 {
-                                    translations.clear();
-                                }
-                                let Some(text) = translations
-                                    .entry(key.clone())
-                                    .or_insert_with(|| store.translate(&db, &key))
-                                    .clone()
-                                else {
-                                    continue;
-                                };
-                                if skip_overlay(
-                                    50000,
-                                    rect.right - rect.left,
-                                    rect.bottom - rect.top,
-                                    &key,
-                                    dpi,
-                                ) {
-                                    continue;
-                                }
-                                let role = role_for(
-                                    50000,
-                                    rect.right - rect.left,
-                                    rect.bottom - rect.top,
-                                    rect.left - window.left,
-                                    window_width,
-                                );
-                                rows.push(Label {
-                                    rect,
-                                    text,
-                                    source: key,
-                                    kind: 50000,
-                                    role,
-                                });
-                            }
-                        }
+                let Some(api) = api.as_ref() else {
+                    if send.send((seq, vec![])).is_err() {
+                        break;
                     }
-                    let mut frame: Frame = vec![];
-                    let popups = collect_popups(h);
-                    let popup_ids: Vec<isize> = popups.iter().map(|hwnd| hwnd.0 as isize).collect();
-                    let mut surfaces = vec![];
-                    if let Some(surface) = crate::ocr::capture_window(h).ok().flatten() {
-                        surfaces.push(surface);
-                    }
-                    for popup in &popups {
-                        if let Some(surface) = crate::ocr::capture_hwnd(*popup, h).ok().flatten() {
-                            surfaces.push(surface);
-                        }
-                    }
-                    if !surfaces.is_empty() {
-                        let mut prepared = vec![];
-                        for label in rows.into_iter().take(LABEL_BUDGET) {
-                            if GetForegroundWindow() != h {
-                                break;
-                            }
-                            let r = label.rect;
-                            let (width, height) = (r.right - r.left, r.bottom - r.top);
-                            if width < 10 || height < 9 || label.text.chars().count() > 48 {
+                    continue;
+                };
+                store.reload();
+                let h = HWND(id as *mut _);
+                let mut window = RECT::default();
+                let _ = GetWindowRect(h, &mut window);
+                let window_width = window.right - window.left;
+                let dpi = GetDpiForWindow(h).max(96) as i32;
+                let mut rows = if h == GetForegroundWindow() {
+                    scan(api, &db, &store, &mut translations, h, state).unwrap_or_default()
+                } else {
+                    vec![]
+                };
+                let mut name = [0u16; 64];
+                let n = GetClassNameW(h, &mut name) as usize;
+                let office = matches!(
+                    String::from_utf16_lossy(&name[..n]).as_str(),
+                    "OpusApp" | "XLMAIN" | "PPTFrameClass"
+                );
+                if (office || rows.is_empty()) && state.ocr && h == GetForegroundWindow() {
+                    if let Ok(words) = crate::ocr::ribbon(&mut ribbon, h, state.lang, dpi) {
+                        for (rect, source) in words {
+                            if rows.iter().any(|row| overlaps(row.rect, rect)) {
                                 continue;
                             }
-                            if skip_overlay(label.kind, width, height, &label.source, dpi) {
+                            if terms::user_content(&source) {
                                 continue;
                             }
-                            if prepared.iter().any(
-                                |(_, _, placed, _): &(Label, _, crate::layout::Placement, _)| {
-                                    overlaps(
-                                        RECT {
-                                            left: placed.left,
-                                            top: placed.top,
-                                            right: placed.right,
-                                            bottom: placed.bottom,
-                                        },
-                                        r,
-                                    )
-                                },
+                            let Some(key) = terms::resolve(&source, state.lang) else {
+                                continue;
+                            };
+                            if translations.len() >= 4096 {
+                                translations.clear();
+                            }
+                            let Some(text) = translations
+                                .entry(key.clone())
+                                .or_insert_with(|| store.translate(&db, &key))
+                                .clone()
+                            else {
+                                continue;
+                            };
+                            if skip_overlay(
+                                50000,
+                                rect.right - rect.left,
+                                rect.bottom - rect.top,
+                                &key,
+                                dpi,
                             ) {
                                 continue;
                             }
-                            let mid = POINT {
-                                x: r.left + width / 2,
-                                y: r.top + height / 2,
-                            };
-                            let hit = WindowFromPoint(mid);
-                            let root = GetAncestor(hit, GA_ROOT);
-                            if !belongs_to_host_or_popup(root.0 as isize, h.0 as isize, &popup_ids)
-                                && !belongs_to_host_or_popup(
-                                    hit.0 as isize,
-                                    h.0 as isize,
-                                    &popup_ids,
+                            let role = role_for(
+                                50000,
+                                rect.right - rect.left,
+                                rect.bottom - rect.top,
+                                rect.left - window.left,
+                                window_width,
+                            );
+                            rows.push(Label {
+                                rect,
+                                text,
+                                source: key,
+                                kind: 50000,
+                                role,
+                            });
+                        }
+                    }
+                }
+                let mut frame: Frame = vec![];
+                let popups = collect_popups(h);
+                let popup_ids: Vec<isize> = popups.iter().map(|hwnd| hwnd.0 as isize).collect();
+                let mut surfaces = vec![];
+                if let Some(surface) = crate::ocr::capture_window(h).ok().flatten() {
+                    surfaces.push(surface);
+                }
+                for popup in &popups {
+                    if let Some(surface) = crate::ocr::capture_hwnd(*popup, h).ok().flatten() {
+                        surfaces.push(surface);
+                    }
+                }
+                {
+                    let mut prepared = vec![];
+                    for label in rows.into_iter().take(LABEL_BUDGET) {
+                        if GetForegroundWindow() != h {
+                            break;
+                        }
+                        let r = label.rect;
+                        let (width, height) = (r.right - r.left, r.bottom - r.top);
+                        if width < 10 || height < 9 || label.text.chars().count() > 48 {
+                            continue;
+                        }
+                        if skip_overlay(label.kind, width, height, &label.source, dpi) {
+                            continue;
+                        }
+                        if prepared.iter().any(
+                            |(_, _, placed, _): &(Label, _, crate::layout::Placement, _)| {
+                                overlaps(
+                                    RECT {
+                                        left: placed.left,
+                                        top: placed.top,
+                                        right: placed.right,
+                                        bottom: placed.bottom,
+                                    },
+                                    r,
                                 )
-                            {
-                                continue;
-                            }
-                            let Some(surface) = surfaces.iter().find(|surface| {
-                                mid.x >= surface.x
-                                    && mid.y >= surface.y
-                                    && mid.x < surface.x + surface.width
-                                    && mid.y < surface.y + surface.height
-                            }) else {
-                                continue;
-                            };
+                            },
+                        ) {
+                            continue;
+                        }
+                        let mid = POINT {
+                            x: r.left + width / 2,
+                            y: r.top + height / 2,
+                        };
+                        let hit = WindowFromPoint(mid);
+                        let root = GetAncestor(hit, GA_ROOT);
+                        if !belongs_to_host_or_popup(root.0 as isize, h.0 as isize, &popup_ids)
+                            && !belongs_to_host_or_popup(hit.0 as isize, h.0 as isize, &popup_ids)
+                        {
+                            continue;
+                        }
+                        let sampled = surfaces.iter().find(|surface| {
+                            mid.x >= surface.x
+                                && mid.y >= surface.y
+                                && mid.x < surface.x + surface.width
+                                && mid.y < surface.y + surface.height
+                        });
+                        let (bg, tile) = if let Some(surface) = sampled {
                             let cx = r.left - surface.x;
                             let cy = r.top - surface.y;
-                            let Some(tile) = crop(
-                                &surface.pixels,
-                                surface.width as usize,
-                                surface.height as usize,
-                                cx,
-                                cy,
-                                width,
-                                height,
-                            ) else {
-                                continue;
-                            };
                             let bg = sample_background(
                                 &surface.pixels,
                                 surface.width as usize,
@@ -648,87 +658,98 @@ impl Auto {
                                 width,
                                 height,
                             );
-                            let icon =
-                                if matches!(label.role, Role::Sidebar | Role::List | Role::Menu) {
-                                    leading_icon_width(&tile, width as usize, height as usize, bg)
-                                        as i32
-                                } else {
-                                    0
-                                };
-                            let Some(placed) =
-                                place(label.role, r.left, r.top, r.right, r.bottom, dpi, icon)
-                            else {
-                                continue;
-                            };
-                            prepared.push((label, bg, placed, tile));
-                        }
-                        let mut index = 0;
-                        while index < prepared.len() {
-                            let top = prepared[index].2.top;
-                            let bottom = prepared[index].2.bottom;
-                            let heading = prepared[index].0.role == Role::Heading;
-                            let mut members = vec![];
-                            if !heading {
-                                for item in prepared.iter() {
-                                    if item.0.role != Role::Heading
-                                        && same_row(top, bottom, item.2.top, item.2.bottom)
-                                    {
-                                        members.push((
-                                            item.2.right - item.2.left,
-                                            item.0.text.as_str(),
-                                        ));
-                                    }
+                            let tile = crop(
+                                &surface.pixels,
+                                surface.width as usize,
+                                surface.height as usize,
+                                cx,
+                                cy,
+                                width,
+                                height,
+                            )
+                            .unwrap_or_else(|| solid_tile(width, height, bg));
+                            (bg, tile)
+                        } else {
+                            let bg = fallback_background();
+                            (bg, solid_tile(width, height, bg))
+                        };
+                        let icon = if matches!(label.role, Role::Sidebar | Role::List | Role::Menu)
+                        {
+                            leading_icon_width(&tile, width as usize, height as usize, bg) as i32
+                        } else {
+                            0
+                        };
+                        let Some(placed) =
+                            place(label.role, r.left, r.top, r.right, r.bottom, dpi, icon)
+                        else {
+                            continue;
+                        };
+                        prepared.push((label, bg, placed, tile));
+                    }
+                    let mut index = 0;
+                    while index < prepared.len() {
+                        let top = prepared[index].2.top;
+                        let bottom = prepared[index].2.bottom;
+                        let heading = prepared[index].0.role == Role::Heading;
+                        let mut members = vec![];
+                        if !heading {
+                            for item in prepared.iter() {
+                                if item.0.role != Role::Heading
+                                    && same_row(top, bottom, item.2.top, item.2.bottom)
+                                {
+                                    members
+                                        .push((item.2.right - item.2.left, item.0.text.as_str()));
                                 }
                             }
-                            let font = if heading {
-                                prepared[index].2.font_px
-                            } else {
-                                row_font_px(&members, dpi)
+                        }
+                        let font = if heading {
+                            prepared[index].2.font_px
+                        } else {
+                            row_font_px(&members, dpi)
+                        };
+                        prepared[index].2.font_px = font;
+                        index += 1;
+                    }
+                    for (label, bg, placed, _) in prepared {
+                        let pw = (placed.right - placed.left) as usize;
+                        let ph = (placed.bottom - placed.top) as usize;
+                        if !label_fits(&label.text, pw as i32, placed.font_px) {
+                            continue;
+                        }
+                        let key = fingerprint((
+                            &label.text,
+                            bg,
+                            pw,
+                            ph,
+                            dpi,
+                            placed.font_px,
+                            placed.align as u8,
+                        ));
+                        if let Some(pic) =
+                            tiles.get(key, || seamless(pw, ph, &label.text, bg, placed, &opt))
+                        {
+                            let overlay = RECT {
+                                left: placed.left,
+                                top: placed.top,
+                                right: placed.right,
+                                bottom: placed.bottom,
                             };
-                            prepared[index].2.font_px = font;
-                            index += 1;
-                        }
-                        for (label, bg, placed, _) in prepared {
-                            let pw = (placed.right - placed.left) as usize;
-                            let ph = (placed.bottom - placed.top) as usize;
-                            if !label_fits(&label.text, pw as i32, placed.font_px) {
-                                continue;
-                            }
-                            let key = fingerprint((
-                                &label.text,
-                                bg,
-                                pw,
-                                ph,
-                                dpi,
-                                placed.font_px,
-                                placed.align as u8,
-                            ));
-                            if let Some(pic) =
-                                tiles.get(key, || seamless(pw, ph, &label.text, bg, placed, &opt))
-                            {
-                                let overlay = RECT {
-                                    left: placed.left,
-                                    top: placed.top,
-                                    right: placed.right,
-                                    bottom: placed.bottom,
-                                };
-                                frame.push((
-                                    overlay,
-                                    fingerprint((
-                                        key,
-                                        overlay.left,
-                                        overlay.top,
-                                        overlay.right,
-                                        overlay.bottom,
-                                    )),
-                                    pic,
-                                ))
-                            }
+                            frame.push((
+                                overlay,
+                                fingerprint((
+                                    key,
+                                    overlay.left,
+                                    overlay.top,
+                                    overlay.right,
+                                    overlay.bottom,
+                                )),
+                                pic,
+                            ))
                         }
                     }
-                    if send.send((seq, frame)).is_err() {
-                        break;
-                    }
+                }
+                if send.send((seq, frame)).is_err() {
+                    break;
                 }
             }
             RoUninitialize();
@@ -808,11 +829,12 @@ impl Auto {
         let mut bounds = RECT::default();
         let excluded =
             crate::profile::process_name(h).is_some_and(|exe| panels.store.excluded(&exe));
-        if crate::settings::locked()
-            || !panels.license.allowed()
-            || !s.power
-            || s.mode != 0
-            || h.is_invalid()
+        if !auto_mode_active(
+            s.power,
+            s.mode,
+            panels.license.allowed(),
+            crate::settings::locked(),
+        ) || h.is_invalid()
             || h == panels.main
             || h == panels.mini
             || h == GetShellWindow()
@@ -840,8 +862,8 @@ impl Auto {
             self.retry = true;
             self.next = Some(Instant::now());
         } else if dirty {
-            let _ = ShowWindow(self.window, SW_HIDE);
-            self.last.clear();
+            // Keep the current overlay visible while a rescan is queued.
+            // Hiding on every UIA event made Auto look frozen on live windows.
             self.next = Some(Instant::now().max(self.last_start + Duration::from_millis(90)));
         }
         if peek {
@@ -860,6 +882,11 @@ impl Auto {
             }
         }
 
+        if self.busy && self.last_start.elapsed() > Duration::from_secs(3) {
+            self.busy = false;
+            self.seq = self.seq.wrapping_add(1);
+            self.next = Some(Instant::now());
+        }
         while let Ok((seq, rows)) = self.rx.try_recv() {
             if seq != self.seq {
                 continue;
