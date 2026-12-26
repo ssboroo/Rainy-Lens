@@ -3,7 +3,12 @@
 
 pub const NODE_BUDGET: i32 = 700;
 pub const LABEL_BUDGET: usize = 220;
+/// Node-processing budget after UI Automation `FindAll` returns.
+/// `FindAll` itself is excluded: on Office, browsers, and other large trees it
+/// commonly takes longer than this, and counting that wait dropped every label.
 pub const SCAN_TIME_BUDGET_MS: u64 = 48;
+/// Hard ceiling for one Auto scan, including `FindAll` and related popups.
+pub const SCAN_TOTAL_BUDGET_MS: u64 = 900;
 pub const POPUP_LIMIT: usize = 12;
 
 /// HRESULT values that mean "try the next node / next frame", not a hard failure.
@@ -306,8 +311,21 @@ pub fn skip_geometry(rect: Rect, host: Rect, dpi: i32) -> bool {
     clipped.width() < 10 * dpi / 96 || clipped.height() < 9 * dpi / 96
 }
 
+pub fn scan_limits_reached(nodes: i32, labels: usize) -> bool {
+    nodes >= NODE_BUDGET || labels >= LABEL_BUDGET
+}
+
 pub fn scan_budget_exhausted(nodes: i32, labels: usize, elapsed_ms: u64) -> bool {
-    nodes >= NODE_BUDGET || labels >= LABEL_BUDGET || elapsed_ms >= SCAN_TIME_BUDGET_MS
+    scan_limits_reached(nodes, labels) || elapsed_ms >= SCAN_TIME_BUDGET_MS
+}
+
+pub fn scan_total_exhausted(elapsed_ms: u64) -> bool {
+    elapsed_ms >= SCAN_TOTAL_BUDGET_MS
+}
+
+/// Auto overlays run only while translation is powered on in Auto mode.
+pub fn auto_mode_active(power: bool, mode: usize, license_ok: bool, locked: bool) -> bool {
+    power && mode == 0 && license_ok && !locked
 }
 
 pub fn belongs_to_host_or_popup(root: isize, host: isize, popups: &[isize]) -> bool {
@@ -435,8 +453,26 @@ mod tests {
         assert!(scan_budget_exhausted(NODE_BUDGET, 4, 8));
         assert!(scan_budget_exhausted(12, LABEL_BUDGET, 8));
         assert!(scan_budget_exhausted(12, 4, SCAN_TIME_BUDGET_MS));
+        assert!(scan_limits_reached(NODE_BUDGET, 4));
+        assert!(!scan_limits_reached(12, 4));
+        // FindAll on a real window often exceeds the 48 ms processing budget.
+        // That wait must not abort the scan before any node is visited.
+        assert!(!scan_budget_exhausted(0, 0, 0));
+        assert!(!scan_total_exhausted(SCAN_TIME_BUDGET_MS));
+        assert!(!scan_total_exhausted(120));
+        assert!(scan_total_exhausted(SCAN_TOTAL_BUDGET_MS));
         assert!(belongs_to_host_or_popup(7, 7, &[9, 11]));
         assert!(belongs_to_host_or_popup(9, 7, &[9, 11]));
         assert!(!belongs_to_host_or_popup(3, 7, &[9, 11]));
+    }
+
+    #[test]
+    fn auto_mode_requires_power_license_and_unlocked_session() {
+        assert!(auto_mode_active(true, 0, true, false));
+        assert!(!auto_mode_active(false, 0, true, false));
+        assert!(!auto_mode_active(true, 1, true, false));
+        assert!(!auto_mode_active(true, 2, true, false));
+        assert!(!auto_mode_active(true, 0, false, false));
+        assert!(!auto_mode_active(true, 0, true, true));
     }
 }

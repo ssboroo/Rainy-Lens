@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Auto mode scans UI Automation nodes after `FindAll` returns, so the 48 ms processing budget no longer drops every label on ordinary desktop windows.
+- Auto overlays stay visible during UI Automation refresh events and still paint translated labels when the host window capture is blank or unavailable.
+- The Auto worker keeps answering scan requests if UI Automation starts late, and a stuck scan is retried instead of leaving Auto idle.
+
 ## [1.2.0] — 2026-12-25
 
 - GitHub Release `v1.2.0` ships `Rainy-Lens-Setup.exe` and `SHA256SUMS.txt`.
