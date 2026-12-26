@@ -88,7 +88,7 @@ impl Fallback {
         };
         let mut frame = format!("{width} {height}\n").into_bytes();
         frame.reserve(pixels.len() / 4);
-        frame.extend(pixels.chunks_exact(4).map(|p| {
+        frame.extend(pixels.as_chunks::<4>().0.iter().map(|p| {
             ((29 * u32::from(p[0]) + 150 * u32::from(p[1]) + 77 * u32::from(p[2])) >> 8) as u8
         }));
         worker.tx.try_send(frame)?;

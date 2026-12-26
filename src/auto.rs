@@ -521,7 +521,7 @@ impl Auto {
                     }
                     continue;
                 };
-                if store.reload() {
+                if store.refresh() {
                     translations.clear();
                     ocr.invalidate();
                 }

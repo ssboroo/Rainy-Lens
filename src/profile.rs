@@ -11,6 +11,7 @@ pub struct Store {
     glossary: HashMap<String, String>,
     excluded: HashSet<String>,
     cache: HashMap<String, String>,
+    stamps: [Option<(std::time::SystemTime, u64)>; 3],
 }
 
 const CACHE_LIMIT: usize = 2048;
@@ -29,7 +30,19 @@ impl Store {
         store
     }
 
+    fn file_stamps(&self) -> [Option<(std::time::SystemTime, u64)>; 3] {
+        ["glossary.txt", "cache.txt", "exclude.txt"].map(|name| {
+            let metadata = self.dir.join(name).metadata().ok()?;
+            Some((metadata.modified().ok()?, metadata.len()))
+        })
+    }
+
+    pub fn refresh(&mut self) -> bool {
+        self.file_stamps() != self.stamps && self.reload()
+    }
+
     pub fn reload(&mut self) -> bool {
+        self.stamps = self.file_stamps();
         let glossary = read_map(&self.dir.join("glossary.txt"));
         let cache = read_map(&self.dir.join("cache.txt"));
         let changed = self.glossary != glossary || self.cache != cache;
@@ -127,10 +140,15 @@ impl Store {
             return None;
         }
         let key = terms::resolve(raw, lang)?;
-        self.ui_label(db, &key).or_else(|| {
-            let recovered = db.ui.recover(&key)?;
-            self.ui_label(db, recovered)
-        })
+        if let Some(hit) = self.ui_label(db, &key) {
+            return Some(hit);
+        }
+        // Small fonts can introduce a stray quote or comma at a glyph boundary.
+        let clean = key.trim_start_matches('\'').trim_end_matches(',');
+        if clean != key {
+            return self.ui_label(db, clean);
+        }
+        self.ui_label(db, db.ui.recover(&key)?)
     }
 
     pub fn translate(&self, db: &Lens, key: &str) -> Option<String> {
@@ -236,6 +254,8 @@ mod tests {
         for (raw, expected) in [
             ("Bookmark This Tab", "Энэ табыг хавчуургад нэмэх"),
             ("Color Space", "Өнгөний орон зай"),
+            ("‘Advanced Settings", "Нарийвчилсан тохиргоо"),
+            ("Design,", "Загвар"),
             ("ClipboardHistory", "Түр санах ойн түүх"),
             ("Advanced Settlngs", "Нарийвчилсан тохиргоо"),
             ("Bluetooth & Devices", "Bluetooth ба төхөөрөмж"),
@@ -297,6 +317,10 @@ mod tests {
             Some("Нэр өгч хадгалах")
         );
         let mut loaded = loaded;
+        assert!(!loaded.refresh());
+        fs::write(dir.join("glossary.txt"), "Save As=Хадгалах").unwrap();
+        assert!(loaded.refresh());
+        assert_eq!(loaded.glossary_hit("save as").as_deref(), Some("Хадгалах"));
         loaded.clear_cache();
         loaded.clear_exclusions();
         assert!(loaded.cached("please wait").is_none());

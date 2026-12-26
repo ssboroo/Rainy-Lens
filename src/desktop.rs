@@ -277,6 +277,7 @@ pub fn run(path: PathBuf) -> Result<()> {
             let _ = ready.send(());
             let mut ai = None;
             let mut ocr = crate::ocr::Reader::default();
+            let mut store = crate::profile::Store::load(&dir);
             while let Ok((id, pt, handle, force, settings)) = rx.recv() {
                 let owner = HWND(handle as *mut _);
                 let hit = (|| -> Option<String> {
@@ -293,7 +294,9 @@ pub fn run(path: PathBuf) -> Result<()> {
                     {
                         return None;
                     }
-                    let store = crate::profile::Store::load(&dir);
+                    if store.refresh() {
+                        ocr.invalidate();
+                    }
                     if crate::profile::process_name(owner).is_some_and(|exe| store.excluded(&exe)) {
                         return None;
                     }
@@ -346,7 +349,6 @@ pub fn run(path: PathBuf) -> Result<()> {
                     match ai.as_mut()?.translate(&text) {
                         Ok(t) => {
                             if let Some(value) = t.as_deref() {
-                                let mut store = crate::profile::Store::load(&dir);
                                 store.remember(&key, value);
                             }
                             t
