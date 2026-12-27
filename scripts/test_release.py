@@ -58,7 +58,7 @@ class ProductionRelease(unittest.TestCase):
         self.assertIn("[1.2.0]", changelog)
         self.assertIn("workflow_dispatch", release)
         self.assertIn("SHA256SUMS.txt", release)
-        self.assertIn("Windows 1.2.0 production", readme)
+        self.assertIn("https://github.com/ssboroo/Rainy-Lens/releases/latest", readme)
         self.assertIn("v1.2.0", release)
         self.assertIn("3-day free trial", readme)
         self.assertIn("RAINY-XXXX-XXXX-XXXX", readme)
