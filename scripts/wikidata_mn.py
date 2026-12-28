@@ -5,10 +5,13 @@ pinned entity revisions from Wikidata. No page text is imported. A successful
 caller must persist the cursor together with the imported rows.
 """
 import argparse
+import datetime
+import email.utils
 import json
 import pathlib
 import re
 import time
+import sys
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -21,21 +24,75 @@ UA = "RainyLensLexicon/2.0 (https://github.com/ssboroo/Rainy-Lens)"
 MAX_BATCH = 100
 MAX_PAGES = 10
 
+# Keep retries bounded and honour Wikimedia's minimum waiting period.
+MAX_ATTEMPTS = 4
+MAX_RETRY_WAIT = 120
+RETRYABLE_CODES = {"maxlag", "ratelimited", "readonly", "internal_api_error"}
+RETRYABLE_HTTP = {429, 500, 502, 503, 504}
+
+class ApiError(ValueError):
+    """An API failure with its original error category, rather than lost detail."""
+
+def retry_after(headers):
+    value = headers.get("Retry-After")
+    if not value:
+        return 0
+    try:
+        return max(0, int(value))
+    except ValueError:
+        try:
+            date = email.utils.parsedate_to_datetime(value)
+            return max(0, (date - datetime.datetime.now(datetime.timezone.utc)).total_seconds())
+        except (TypeError, ValueError, OverflowError):
+            return 0
+
 def request(endpoint, params):
     url = endpoint + "?" + urllib.parse.urlencode({
         "format": "json", "formatversion": "2", "maxlag": "5", **params})
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
-    for attempt in range(2):
+    action = params.get("action", "unknown")
+    for attempt in range(MAX_ATTEMPTS):
+        wait = 5 * (2 ** attempt)
         try:
             with urllib.request.urlopen(req, timeout=15) as resp:
+                wait = max(wait, retry_after(resp.headers))
                 result = json.load(resp)
-            if not isinstance(result, dict) or "error" in result:
-                raise ValueError("API returned an error or invalid JSON structure")
-            return result
-        except (urllib.error.URLError, TimeoutError, ValueError):
-            if attempt:
-                raise
-            time.sleep(5)
+            if not isinstance(result, dict):
+                failure = ApiError(f"{action}: invalid JSON response, expected object")
+            elif "error" in result:
+                error = result["error"]
+                if not isinstance(error, dict):
+                    failure = ApiError(f"{action}: malformed API error object")
+                else:
+                    code = str(error.get("code", "unknown"))
+                    detail = f"{code}: {str(error.get('info', ''))[:250]}"
+                    if code not in RETRYABLE_CODES and not code.startswith("internal_api_error_"):
+                        raise ApiError(f"{action}: {detail}")
+                    failure = ApiError(f"{action}: {detail}")
+            elif action == "wbgetentities" and not isinstance(result.get("entities"), dict):
+                failure = ApiError(f"{action}: missing entities mapping")
+            elif action == "query" and not (
+                (isinstance(result.get("query"), dict) and
+                 isinstance(result["query"].get("pages"), list)) or
+                (result.get("query") is None and result.get("batchcomplete") is True
+                 and not result.get("continue"))
+            ):
+                failure = ApiError(f"{action}: missing query.pages")
+            else:
+                return result
+        except urllib.error.HTTPError as exc:
+            if exc.code not in RETRYABLE_HTTP:
+                raise ApiError(f"{action}: HTTP {exc.code}") from exc
+            wait = max(wait, retry_after(exc.headers or {}))
+            failure = ApiError(f"{action}: HTTP {exc.code}")
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+            failure = ApiError(f"{action}: {type(exc).__name__}: {exc}")
+        if attempt + 1 == MAX_ATTEMPTS or wait > MAX_RETRY_WAIT:
+            raise failure
+        print(f"Wikimedia retry {attempt + 1}/{MAX_ATTEMPTS - 1}: {failure}; waiting {wait:.0f}s",
+              file=sys.stderr)
+        time.sleep(wait)
+    raise AssertionError("unreachable")
 
 def source_page(cursor, limit):
     if cursor is not None and (
@@ -46,7 +103,12 @@ def source_page(cursor, limit):
         "gapnamespace": "0", "gapfilterredir": "nonredirects",
         "gaplimit": str(limit), "prop": "pageprops", "ppprop": "wikibase_item",
         **(cursor or {})})
-    pages = data.get("query", {}).get("pages", [])
+    query = data.get("query")
+    if query is None and data.get("batchcomplete") is True and not data.get("continue"):
+        return [], None
+    if not isinstance(query, dict) or not isinstance(query.get("pages"), list):
+        raise ApiError("Unexpected Wikipedia response: missing query.pages")
+    pages = query["pages"]
     if not pages and data.get("continue"):
         raise ValueError("Unexpected empty Wikipedia page with continuation")
     ids = list(dict.fromkeys(p.get("pageprops", {}).get("wikibase_item") for p in pages))
@@ -58,7 +120,9 @@ def entity_rows(ids):
     data = request(DATA, {"action": "wbgetentities", "ids": "|".join(ids),
         "props": "info|labels", "languages": "en|mn"})
     # Wikibase exposes entities as a keyed mapping.
-    entities = data["entities"]
+    entities = data.get("entities")
+    if not isinstance(entities, dict):
+        raise ApiError("Unexpected Wikidata response: missing entities mapping")
     rows = []
     for qid in ids:
         entity = entities.get(qid, {})
