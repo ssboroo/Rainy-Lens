@@ -6,5 +6,15 @@
     "domain": "office",
     "license": "Pending translation-specific license verification",
     "license_reviewed": false
+  },
+  {
+    "url": "https://github.com/django/django.git",
+    "revision": "f16e25dcb9fe55734ba4ea2b00ac34405b7df74a1",
+    "glob": "django/**/locale/mn/LC_MESSAGES/*.po",
+    "domain": "web_ui",
+    "license": "BSD-3-Clause",
+    "license_reviewed": true,
+    "license_notice": "dictionaries/licenses/Django-5.2.4.txt",
+    "license_note": "Pinned source LICENSE matches the bundled notice byte-for-byte. Each Mongolian PO header inherits the Django package license."
   }
 ]

@@ -10,14 +10,18 @@ Ulaanbaatar calendar day** across scheduled and manual runs. Output files
 contain at most 100 entries each; existing translations are never overwritten. The
 existing 300,000-entry ceiling is still enforced. Data sources in
 `dictionaries/sources.json` require a reviewed license and pinned revision;
-the LibreOffice translation source remains blocked pending license review.
+the LibreOffice translation source remains blocked pending license review. The pinned
+Django Mongolian PO catalogs are enabled after reviewing their package-license
+headers and matching the BSD-3-Clause notice already bundled in dictionaries/licenses.
 
 Approved localization inputs take priority. The remaining budget can contain
 CC0 Wikidata **reference labels**, not reviewed application UI translations.
 The reference collector requests at most ten small pages and accepts at most 100 reference candidates per run, retrieves at most
 50 entity IDs at a time, and stores each accepted entity's revision. Its
 continuation cursor advances only with a successful collection and is committed
-with any new rows. On API failure it retains the previous cursor, does not
+with any new rows. Transient HTTP/API failures (including rate limits and maxlag)
+use bounded exponential backoff and honor Retry-After; persistent errors
+report the actual API code or invalid response shape. On API failure it retains the previous cursor, does not
 import a partial reference batch, and reports failure. Duplicate-only and
 end-of-source batches are valid; the workflow does not invent entries to
 reach 100. A failed push leaves the main-branch cursor and daily budget unchanged.
@@ -35,7 +39,8 @@ Run regression tests locally with
 `python -m unittest discover -s scripts -p 'test_*.py'`; preview counts
 without writing with `python scripts/merge_lexicon.py`. Reference API
 documentation: https://www.mediawiki.org/wiki/API:Allpages and
-https://www.wikidata.org/wiki/Wikidata:Licensing.
+https://www.wikidata.org/wiki/Wikidata:Licensing and
+https://www.mediawiki.org/wiki/Manual:Maxlag_parameter.
 
 ## Offline desktop recognition
 

@@ -1,4 +1,6 @@
 import json
+import io
+import urllib.error
 import pathlib
 import subprocess
 import sys
@@ -93,6 +95,63 @@ class Batch(unittest.TestCase):
             self.assertEqual(rows[0]["revision"],"42")
             self.assertEqual(rows[0]["domain"],"reference")
             self.assertEqual(rows[0]["license"],"CC0-1.0")
+
+    def test_retryable_api_error_uses_retry_after(self):
+        class Response(io.StringIO):
+            def __init__(self, value, headers=None):
+                super().__init__(json.dumps(value))
+                self.headers = headers or {}
+        with patch.object(wd.urllib.request, "urlopen", side_effect=[
+            Response({"error": {"code": "maxlag", "info": "lagged"}}, {"Retry-After": "12"}),
+            Response({"entities": {}}),
+        ]) as request, patch.object(wd.time, "sleep") as sleep:
+            self.assertEqual(wd.request(wd.DATA, {"action": "wbgetentities"}), {"entities": {}})
+            self.assertEqual(request.call_count, 2)
+            sleep.assert_called_once_with(12)
+
+    def test_http_rate_limit_and_backoff(self):
+        class Response(io.StringIO):
+            headers = {}
+        with patch.object(wd.urllib.request, "urlopen", side_effect=[
+            urllib.error.HTTPError(wd.DATA, 429, "Too Many Requests", {"Retry-After": "7"}, None),
+            urllib.error.URLError("temporary"),
+            Response('{"entities": {}}'),
+        ]), patch.object(wd.time, "sleep") as sleep:
+            self.assertEqual(wd.request(wd.DATA, {"action": "wbgetentities"}), {"entities": {}})
+            self.assertEqual([call.args[0] for call in sleep.call_args_list], [7, 10])
+
+    def test_invalid_json_structure_retries_then_recovers(self):
+        class Response(io.StringIO):
+            headers = {}
+        with patch.object(wd.urllib.request, "urlopen", side_effect=[
+            Response("[]"), Response("{}"), Response('{"entities": {}}'),
+        ]), patch.object(wd.time, "sleep") as sleep:
+            self.assertEqual(wd.request(wd.DATA, {"action": "wbgetentities"}), {"entities": {}})
+            self.assertEqual([call.args[0] for call in sleep.call_args_list], [5, 10])
+
+    def test_permanent_error_is_not_retried(self):
+        class Response(io.StringIO):
+            headers = {}
+        with patch.object(wd.urllib.request, "urlopen",
+                          return_value=Response('{"error":{"code":"badvalue","info":"invalid"}}')) as request, patch.object(wd.time, "sleep") as sleep:
+            with self.assertRaisesRegex(wd.ApiError, "badvalue"):
+                wd.request(wd.DATA, {"action": "wbgetentities"})
+            request.assert_called_once()
+            sleep.assert_not_called()
+
+    def test_long_retry_after_defers_to_next_run(self):
+        with patch.object(wd.urllib.request, "urlopen", side_effect=
+                          urllib.error.HTTPError(wd.DATA, 503, "Unavailable", {"Retry-After": "600"}, None)), patch.object(wd.time, "sleep") as sleep:
+            with self.assertRaisesRegex(wd.ApiError, "503"):
+                wd.request(wd.DATA, {"action": "wbgetentities"})
+            sleep.assert_not_called()
+
+    def test_missing_response_structure_does_not_advance(self):
+        with patch.object(wd, "request", return_value={"unexpected": True}):
+            with self.assertRaisesRegex(wd.ApiError, "query.pages"):
+                wd.source_page(None, 50)
+            with self.assertRaisesRegex(wd.ApiError, "entities"):
+                wd.entity_rows(["Q1"])
 
     def test_failure_keeps_input_state(self):
         state={"continuation":{"gapcontinue":"A"},"complete":False}
