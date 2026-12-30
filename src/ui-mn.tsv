@@ -100,7 +100,6 @@ center	Голлуулах
 channel	Суваг
 check for updates	Шинэчлэлт шалгах
 clear all formatting	Бүх форматыг арилгах
-clear filter	Шүүлтүүрийг цэвэрлэх
 clear formatting	Формат арилгах
 clear selection	Сонголтыг арилгах
 clip	Клип
@@ -797,7 +796,6 @@ messages	Зурвасууд
 minimize	Жижигрүүлэх
 minimum	Хамгийн бага
 model	Загвар
-move or copy sheet	Хуудсыг зөөх эсвэл хуулах
 move to	Зөөх газар
 move tool	Зөөх хэрэгсэл
 network	Сүлжээ
