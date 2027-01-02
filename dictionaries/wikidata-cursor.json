@@ -1,7 +1,7 @@
 {
   "complete": false,
   "continuation": {
-    "gapcontinue": "\u0411\u0430\u0442\u0442\u0443\u043b\u0433\u044b\u043d_\u041d\u0430\u043c\u0443\u0443\u043d",
+    "gapcontinue": "\u0411\u0438\u0434_\u0434\u04e9\u0440\u0432\u0438\u0439\u043d_\u0445\u0430\u0439\u0440",
     "continue": "gapcontinue||"
   }
 }
