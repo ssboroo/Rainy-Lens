@@ -77,6 +77,7 @@ always open with	Үргэлж сонгосон програмаар нээх
 apply changes	Өөрчлөлтийг хэрэглэх
 ascending	Өсөхөөр
 attachments	Хавсралт
+autofit column width	Баганын өргөнийг автоматаар тааруулах
 automatic	Автомат
 available	Боломжтой
 average	Дундаж
@@ -330,6 +331,7 @@ create workspace	Ажлын талбар үүсгэх
 currency	Мөнгөн тэмдэгт
 curves	Муруй
 custom	Захиалгат
+custom sort	Тусгай эрэмбэлэлт
 dark mode	Бараан горим
 database	Өгөгдлийн сан
 date created	Үүсгэсэн огноо
@@ -345,6 +347,7 @@ delete button	Товч устгах
 delete calendar	Хуанли устгах
 delete category	Ангилал устгах
 delete cell	Нүд устгах
+delete cells	Нүд устгах
 delete channel	Суваг устгах
 delete chart	Диаграмм устгах
 delete clip	Клип устгах
@@ -653,6 +656,7 @@ folder	Хавтас
 folders	Хавтас
 foreground	Урд тал
 forgot password	Нууц үгээ мартсан
+format cells	Нүдний форматыг тохируулах
 formula bar	Томьёоны мөр
 frame rate	Кадрын давтамж
 freeze first column	Эхний багана түгжих
@@ -665,6 +669,7 @@ get started	Эхлэх
 got it	Ойлголоо
 grammar	Хэл зүй
 grayscale	Саарал өнгө
+group rows	Мөрүүдийг бүлэглэх
 hand tool	Гар хэрэгсэл
 height	Өндөр
 hidden items	Нууцалсан зүйлс
@@ -745,7 +750,14 @@ increase font size	Үсэг томруулах
 information	Мэдээлэл
 input	Оролт
 input/output	Оролт, гаралт
+insert chart	Диаграм оруулах
+insert column	Багана оруулах
+insert footnote	Зүүлт оруулах
+insert merge field	Нэгтгэх талбар оруулах
 insert page break	Хуудас таслах
+insert pivot table	Нэгтгэсэн хүснэгт оруулах
+insert row	Мөр оруулах
+insert sheet	Хуудас нэмэх
 install	Суулгах
 invert selection	Сонголтыг урвуулах
 item	Зүйл
@@ -766,6 +778,7 @@ loading	Ачаалж байна
 lock	Түгжих
 log in	Нэвтрэх
 log out	Гарах
+mail merge	Захидал нэгтгэх
 manage account	Бүртгэл удирдах
 manual	Гараар
 mark as unread	Уншаагүй гэж тэмдэглэх
@@ -854,6 +867,7 @@ none	Байхгүй
 not now	Одоо биш
 not selected	Сонгоогүй
 note	Тэмдэглэл
+number format	Тооны формат
 object	Объект
 off	Унтраалттай
 offline	Сүлжээгүй
@@ -937,6 +951,9 @@ optional	Заавал биш
 page	Хуудас
 paper size	Цаасны хэмжээ
 password	Нууц үг
+paste formulas	Томьёог буулгах
+paste special	Тусгайлан буулгах
+paste values	Утгыг буулгах
 path	Зам
 percentage	Хувь
 picture	Зураг
@@ -945,8 +962,11 @@ pivotchart	Нэгтгэсэн диаграмм
 play	Тоглуулах
 play/pause	Тоглуулах, түр зогсоох
 please wait	Түр хүлээнэ үү
+power query editor	Power Query засварлагч
+presenter view	Илтгэгчийн харагдац
 preset	Урьдчилсан тохиргоо
 preview	Урьдчилан харах
+print area	Хэвлэх хэсэг
 print on both sides	Хоёр талд хэвлэх
 print one sided	Нэг талд хэвлэх
 print selection	Сонголтыг хэвлэх
@@ -1032,6 +1052,7 @@ remove window	Цонх хасах
 remove workbook	Дэвтэр хасах
 remove worksheet	Ажлын хуудас хасах
 remove workspace	Ажлын талбар хасах
+rename sheet	Хуудасны нэрийг өөрчлөх
 render	Дүрслэх
 repair	Засварлах
 replace all	Бүгдийг солих
@@ -1170,6 +1191,7 @@ select preset	Урьдчилсан тохиргоо сонгох
 select printer	Хэвлэгч сонгох
 select profile	Профайл сонгох
 select project	Төсөл сонгох
+select recipients	Хүлээн авагчдыг сонгох
 select repository	Кодын сан сонгох
 select row	Мөр сонгох
 select rule	Дүрэм сонгох
@@ -1208,12 +1230,15 @@ show all	Бүгдийг харуулах
 show less	Хураах
 show more	Дэлгэрүүлэх
 show more options	Бусад сонголт
+shrink to fit	Багтааж жижигрүүлэх
 shut down	Унтраах
 sign up	Бүртгүүлэх
 sleep	Унтуулах
 slide	Слайд
+slide master	Үндсэн слайд
 speed	Хурд
 spelling	Зөв бичих дүрэм
+start mail merge	Захидал нэгтгэж эхлэх
 status	Төлөв
 stop generating	Үүсгэхээ зогсоох
 stop sharing	Хуваалцахаа зогсоох
@@ -1222,11 +1247,13 @@ stroke	Хүрээ
 style	Хэв маяг
 subscript	Доод индекс
 subtitles	Хадмал
+subtotal	Дэд нийлбэр
 sum	Нийлбэр
 superscript	Дээд индекс
 sync	Синк хийх
 sync now	Одоо синк хийх
 tab	Таб
+table of contents	Агуулгын хүснэгт
 tag	Тэмдэглэгээ
 task	Даалгавар
 template	Загвар
@@ -1239,6 +1266,8 @@ try again	Дахин оролдох
 type	Төрөл
 unavailable	Боломжгүй
 undo/redo	Буцаах, давтах
+unfreeze panes	Бэхэлгээг цуцлах
+ungroup rows	Мөрүүдийн бүлгийг задлах
 uninstall	Устгах
 unlock	Түгжээ тайлах
 unmerge cells	Нүд салгах
